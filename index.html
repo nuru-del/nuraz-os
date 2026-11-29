@@ -4938,5 +4938,156 @@ if(!D.supps||!D.supps.length){
   refresh();
 })();
 </script>
+<script id="nz-foods">
+/* NurazOS extra foods: USDA FoodData Central (SR Legacy), per 100 g of COOKED, boneless/edible weight.
+   "fdc" is each food's USDA id. Also adds forgiving search and a custom-grams box.
+   Delete the script block with id nz-foods to undo. */
+(function(){
+  if (window.__nzFoods || typeof F === 'undefined' || typeof FN === 'undefined') return; window.__nzFoods = 1;
+  var NEW = {"T-Bone Steak Grilled":{"cal":289,"pro":24.6,"carb":0.0,"fat":20.4,"fiber":0.0,"ca":19.0,"fe":3.24,"vc":0.0,"va":8.0,"vd":0.1,"ve":0.23,"vk":0,"zn":3.96,"mg":18.0,"k":248,"b12":1.85,"b6":0.66,"folate":6.0,"omega3":0.05,"base":100,"q":["100g","150g","200g","250g","300g","350g","400g","450g","500g","600g","700g","800g","1000g"],"fdc":173351},
+"Porterhouse Steak Grilled":{"cal":276,"pro":25.4,"carb":0.0,"fat":18.6,"fiber":0.0,"ca":19.0,"fe":3.0,"vc":0.0,"va":7.0,"vd":0.1,"ve":0.24,"vk":1.6,"zn":4.13,"mg":20.0,"k":257,"b12":2.03,"b6":0.62,"folate":4.0,"omega3":0.05,"base":100,"q":["100g","150g","200g","250g","300g","350g","400g","450g","500g","600g","700g","800g","1000g"],"fdc":172115},
+"Ribeye Steak Grilled":{"cal":291,"pro":23.7,"carb":0.0,"fat":21.8,"fiber":0.0,"ca":11.0,"fe":2.24,"vc":0.0,"va":8.0,"vd":0.2,"ve":0.1,"vk":1.6,"zn":5.91,"mg":22.0,"k":260,"b12":2.1,"b6":0.48,"folate":6.0,"omega3":0.05,"base":100,"q":["100g","150g","200g","250g","300g","350g","400g","450g","500g","600g","700g","800g","1000g"],"fdc":173392},
+"Ribeye Steak Bone-In Grilled (Tomahawk cut)":{"cal":309,"pro":22.9,"carb":0.0,"fat":24.2,"fiber":0.0,"ca":22.0,"fe":2.29,"vc":0.0,"va":8.0,"vd":0.2,"ve":0.09,"vk":1.6,"zn":5.05,"mg":21.0,"k":243,"b12":2.01,"b6":0.46,"folate":6.0,"omega3":0.06,"base":100,"q":["100g","150g","200g","250g","300g","350g","400g","450g","500g","600g","700g","800g","1000g"],"fdc":173387},
+"Striploin Steak Grilled (New York Strip)":{"cal":264,"pro":26.2,"carb":0.0,"fat":17.7,"fiber":0.0,"ca":14.0,"fe":2.48,"vc":0.0,"va":0,"vd":0.1,"ve":0.23,"vk":1.6,"zn":4.16,"mg":20.0,"k":265,"b12":1.88,"b6":0.65,"folate":6.0,"omega3":0.04,"base":100,"q":["100g","150g","200g","250g","300g","350g","400g","450g","500g","600g","700g","800g","1000g"],"fdc":174714},
+"Beef Tenderloin Grilled (Filet Mignon)":{"cal":211,"pro":30.5,"carb":0.0,"fat":8.91,"fiber":0.0,"ca":13.0,"fe":3.24,"vc":0.0,"va":7.0,"vd":0.1,"ve":0.14,"vk":1.6,"zn":4.21,"mg":18.0,"k":350,"b12":4.1,"b6":0.69,"folate":7.0,"omega3":0.04,"base":100,"q":["100g","150g","200g","250g","300g","350g","400g","450g","500g","600g","700g","800g","1000g"],"fdc":170237},
+"Top Sirloin Steak Broiled":{"cal":243,"pro":27.0,"carb":0.0,"fat":14.2,"fiber":0.0,"ca":20.0,"fe":1.73,"vc":0.0,"va":0.0,"vd":0.2,"ve":0.44,"vk":1.6,"zn":4.87,"mg":22.0,"k":336,"b12":1.59,"b6":0.56,"folate":8.0,"omega3":0.15,"base":100,"q":["100g","150g","200g","250g","300g","350g","400g","450g","500g","600g","700g","800g","1000g"],"fdc":168727},
+"Flank Steak Broiled":{"cal":192,"pro":27.7,"carb":0.0,"fat":8.23,"fiber":0.0,"ca":20.0,"fe":1.74,"vc":0.0,"va":0.0,"vd":0,"ve":0.38,"vk":1.4,"zn":4.9,"mg":23.0,"k":339,"b12":1.63,"b6":0.58,"folate":9.0,"omega3":0.09,"base":100,"q":["100g","150g","200g","250g","300g","350g","400g","450g","500g","600g","700g","800g","1000g"],"fdc":168733},
+"Skirt Steak Grilled":{"cal":245,"pro":29.4,"carb":0.0,"fat":14.2,"fiber":0.0,"ca":7.0,"fe":2.44,"vc":0.0,"va":7.0,"vd":0.1,"ve":0.1,"vk":1.6,"zn":8.06,"mg":23.0,"k":298,"b12":2.91,"b6":0.48,"folate":7.0,"omega3":0.03,"base":100,"q":["100g","150g","200g","250g","300g","350g","400g","450g","500g","600g","700g","800g","1000g"],"fdc":173395},
+"Flat Iron Steak Grilled":{"cal":222,"pro":24.9,"carb":0.0,"fat":12.8,"fiber":0.0,"ca":6.0,"fe":2.88,"vc":0.0,"va":0.0,"vd":0,"ve":0.14,"vk":0.9,"zn":9.05,"mg":23.0,"k":322,"b12":5.89,"b6":0.39,"folate":6.0,"omega3":0.02,"base":100,"q":["100g","150g","200g","250g","300g","350g","400g","450g","500g","600g","700g","800g","1000g"],"fdc":173368},
+"Tri-Tip Steak Broiled":{"cal":265,"pro":30.0,"carb":0.0,"fat":15.2,"fiber":0.0,"ca":12.0,"fe":3.64,"vc":0.0,"va":0.0,"vd":0,"ve":0.17,"vk":0,"zn":7.05,"mg":26.0,"k":437,"b12":2.83,"b6":0.44,"folate":10.0,"omega3":0.09,"base":100,"q":["100g","150g","200g","250g","300g","350g","400g","450g","500g","600g","700g","800g","1000g"],"fdc":174024},
+"Top Round Steak Grilled":{"cal":167,"pro":30.0,"carb":0.0,"fat":4.28,"fiber":0.0,"ca":18.0,"fe":3.24,"vc":0.0,"va":5.0,"vd":0.0,"ve":0.32,"vk":1.4,"zn":5.12,"mg":17.0,"k":433,"b12":2.28,"b6":0.88,"folate":5.0,"omega3":0.02,"base":100,"q":["100g","150g","200g","250g","300g","350g","400g","450g","500g","600g","700g","800g","1000g"],"fdc":169560},
+"Eye of Round Steak Grilled":{"cal":159,"pro":29.7,"carb":0.0,"fat":4.47,"fiber":0.0,"ca":17.0,"fe":1.88,"vc":0.0,"va":4.0,"vd":0.0,"ve":0.31,"vk":1.6,"zn":4.41,"mg":15.0,"k":411,"b12":2.38,"b6":0.83,"folate":5.0,"omega3":0.03,"base":100,"q":["100g","150g","200g","250g","300g","350g","400g","450g","500g","600g","700g","800g","1000g"],"fdc":173993},
+"Beef Rib Roast (Prime Rib)":{"cal":300,"pro":23.5,"carb":0.0,"fat":22.9,"fiber":0.0,"ca":13.0,"fe":2.14,"vc":0.0,"va":8.0,"vd":0.2,"ve":0.1,"vk":1.6,"zn":5.35,"mg":21.0,"k":263,"b12":2.07,"b6":0.47,"folate":6.0,"omega3":0.05,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":172150},
+"Beef Top Round Roast":{"cal":160,"pro":29.9,"carb":0.0,"fat":4.49,"fiber":0.0,"ca":16.0,"fe":2.88,"vc":0.0,"va":4.0,"vd":0.0,"ve":0.28,"vk":1.9,"zn":4.54,"mg":15.0,"k":384,"b12":2.02,"b6":0.78,"folate":5.0,"omega3":0.02,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":171755},
+"Beef Chuck Pot Roast":{"cal":297,"pro":28.9,"carb":0.0,"fat":19.2,"fiber":0.0,"ca":16.0,"fe":2.42,"vc":0.0,"va":0.0,"vd":0.2,"ve":0.51,"vk":1.8,"zn":6.66,"mg":19.0,"k":231,"b12":2.13,"b6":0.28,"folate":9.0,"omega3":0.19,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":170213},
+"Beef Short Ribs Braised":{"cal":305,"pro":25.5,"carb":0.0,"fat":22.6,"fiber":0.0,"ca":14.0,"fe":2.7,"vc":0.0,"va":8.0,"vd":0.1,"ve":0.08,"vk":1.6,"zn":9.73,"mg":20.0,"k":239,"b12":3.45,"b6":0.29,"folate":6.0,"omega3":0.05,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":171222},
+"Beef Brisket Lean Flat Braised":{"cal":213,"pro":32.9,"carb":0.0,"fat":8.01,"fiber":0.0,"ca":19.0,"fe":2.76,"vc":0.0,"va":0.0,"vd":0,"ve":0.44,"vk":1.6,"zn":7.61,"mg":21.0,"k":264,"b12":2.43,"b6":0.32,"folate":10.0,"omega3":0.08,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":170613},
+"Beef Mince 70/30 Cooked":{"cal":270,"pro":25.6,"carb":0.0,"fat":17.9,"fiber":0.0,"ca":41.0,"fe":2.48,"vc":0.0,"va":3.0,"vd":0.0,"ve":0.12,"vk":3.0,"zn":5.95,"mg":20.0,"k":328,"b12":2.8,"b6":0.43,"folate":13.0,"omega3":0.01,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":169473},
+"Beef Mince 80/20 Cooked":{"cal":272,"pro":27.0,"carb":0.0,"fat":17.4,"fiber":0.0,"ca":28.0,"fe":2.78,"vc":0.0,"va":3.0,"vd":0.0,"ve":0.12,"vk":1.6,"zn":6.4,"mg":23.0,"k":380,"b12":2.8,"b6":0.43,"folate":11.0,"omega3":0.01,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":171799},
+"Beef Mince 85/15 Cooked":{"cal":256,"pro":27.7,"carb":0.0,"fat":15.3,"fiber":0.0,"ca":22.0,"fe":2.93,"vc":0.0,"va":3.0,"vd":0.0,"ve":0.12,"vk":1.7,"zn":6.62,"mg":25.0,"k":407,"b12":2.8,"b6":0.43,"folate":10.0,"omega3":0.01,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":174034},
+"Beef Mince 90/10 Cooked":{"cal":230,"pro":28.4,"carb":0.0,"fat":12.0,"fiber":0.0,"ca":16.0,"fe":3.08,"vc":0.0,"va":3.0,"vd":0.0,"ve":0.12,"vk":1.2,"zn":6.84,"mg":27.0,"k":433,"b12":2.8,"b6":0.43,"folate":8.0,"omega3":0.01,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":171794},
+"Beef Patty 80/20 Broiled":{"cal":270,"pro":25.8,"carb":0.0,"fat":17.8,"fiber":0.0,"ca":24.0,"fe":2.48,"vc":0.0,"va":3.0,"vd":0.0,"ve":0.12,"vk":1.6,"zn":6.25,"mg":20.0,"k":304,"b12":2.73,"b6":0.37,"folate":10.0,"omega3":0.04,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":171797},
+"Beef Heart Cooked":{"cal":165,"pro":28.5,"carb":0.15,"fat":4.73,"fiber":0.0,"ca":5.0,"fe":6.38,"vc":0.0,"va":0.0,"vd":0.1,"ve":0.29,"vk":0.5,"zn":2.87,"mg":21.0,"k":219,"b12":10.8,"b6":0.24,"folate":5.0,"omega3":0.01,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":169448},
+"Beef Kidney Cooked":{"cal":158,"pro":27.3,"carb":0.0,"fat":4.65,"fiber":0.0,"ca":19.0,"fe":5.8,"vc":0.0,"va":0.0,"vd":1.1,"ve":0.08,"vk":0.0,"zn":2.84,"mg":12.0,"k":135,"b12":24.9,"b6":0.39,"folate":83.0,"omega3":0.01,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":169450},
+"Beef Brain Cooked (Mogoj)":{"cal":151,"pro":11.7,"carb":1.48,"fat":10.5,"fiber":0.0,"ca":9.0,"fe":2.3,"vc":10.5,"va":6.0,"vd":0.0,"ve":1.67,"vk":0.1,"zn":1.09,"mg":12.0,"k":244,"b12":10.1,"b6":0.14,"folate":5.0,"omega3":1.24,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":168624},
+"Beef Tripe Cooked (Bhuri)":{"cal":94.0,"pro":11.7,"carb":1.99,"fat":4.05,"fiber":0.0,"ca":81.0,"fe":0.66,"vc":0.0,"va":0.0,"vd":0,"ve":0.14,"vk":0.0,"zn":1.71,"mg":15.0,"k":42.0,"b12":0.72,"b6":0.0,"folate":3.0,"omega3":0.01,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":174769},
+"Lamb Shank Braised":{"cal":243,"pro":28.4,"carb":0.0,"fat":13.5,"fiber":0.0,"ca":20.0,"fe":2.14,"vc":0.0,"va":0.0,"vd":0,"ve":0,"vk":0,"zn":7.69,"mg":22.0,"k":257,"b12":2.28,"b6":0.1,"folate":17.0,"omega3":0.19,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":174371},
+"Lamb Mince Broiled":{"cal":283,"pro":24.8,"carb":0.0,"fat":19.6,"fiber":0.0,"ca":22.0,"fe":1.79,"vc":0.0,"va":0.0,"vd":0.1,"ve":0.14,"vk":5.3,"zn":4.67,"mg":24.0,"k":339,"b12":2.61,"b6":0.14,"folate":19.0,"omega3":0.26,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":172544},
+"Lamb Shoulder Broiled":{"cal":269,"pro":24.9,"carb":0.0,"fat":18.0,"fiber":0.0,"ca":18.0,"fe":2.12,"vc":0.0,"va":0.0,"vd":0,"ve":0,"vk":0,"zn":5.01,"mg":27.0,"k":314,"b12":2.88,"b6":0.12,"folate":19.0,"omega3":0.31,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":174382},
+"Goat Meat Roasted (Khashi)":{"cal":143,"pro":27.1,"carb":0.0,"fat":3.03,"fiber":0.0,"ca":17.0,"fe":3.73,"vc":0.0,"va":0.0,"vd":0.0,"ve":0.34,"vk":1.2,"zn":5.27,"mg":0.0,"k":405,"b12":1.19,"b6":0.0,"folate":5.0,"omega3":0.02,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":175304},
+"Veal Chop Grilled":{"cal":198,"pro":28.0,"carb":0.16,"fat":9.48,"fiber":0.0,"ca":17.0,"fe":0.82,"vc":0.0,"va":0.0,"vd":1.1,"ve":0.39,"vk":1.5,"zn":1.81,"mg":32.0,"k":229,"b12":2.75,"b6":0.64,"folate":6.0,"omega3":0.01,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":172650},
+"Veal Leg Roasted":{"cal":160,"pro":27.7,"carb":0.0,"fat":4.65,"fiber":0.0,"ca":6.0,"fe":0.91,"vc":0.0,"va":0.0,"vd":0.0,"ve":0.49,"vk":5.5,"zn":3.04,"mg":28.0,"k":389,"b12":1.17,"b6":0.31,"folate":16.0,"omega3":0.03,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":173821},
+"Bison Mince Cooked":{"cal":179,"pro":25.4,"carb":0.0,"fat":8.62,"fiber":0.0,"ca":14.0,"fe":3.19,"vc":0.0,"va":0.0,"vd":0.0,"ve":0.2,"vk":1.3,"zn":5.34,"mg":23.0,"k":353,"b12":2.44,"b6":0.4,"folate":16.0,"omega3":0.04,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":173847},
+"Chicken Breast With Skin Roasted":{"cal":197,"pro":29.8,"carb":0.0,"fat":7.78,"fiber":0.0,"ca":14.0,"fe":1.07,"vc":0.0,"va":28.0,"vd":0.1,"ve":0.27,"vk":0.3,"zn":1.02,"mg":27.0,"k":245,"b12":0.32,"b6":0.56,"folate":4.0,"omega3":0.11,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":171075},
+"Chicken Breast Stewed":{"cal":151,"pro":29.0,"carb":0.0,"fat":3.03,"fiber":0.0,"ca":13.0,"fe":0.88,"vc":0.0,"va":6.0,"vd":0.1,"ve":0.27,"vk":0.2,"zn":0.97,"mg":24.0,"k":187,"b12":0.23,"b6":0.33,"folate":3.0,"omega3":0.06,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":171478},
+"Chicken Drumstick Skinless Roasted":{"cal":155,"pro":24.2,"carb":0.0,"fat":5.7,"fiber":0.0,"ca":11.0,"fe":1.14,"vc":0.0,"va":6.0,"vd":0.0,"ve":0.18,"vk":3.5,"zn":2.56,"mg":22.0,"k":256,"b12":0.38,"b6":0.41,"folate":4.0,"omega3":0.06,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":172376},
+"Chicken Drumstick With Skin Roasted":{"cal":191,"pro":23.4,"carb":0.0,"fat":10.2,"fiber":0.0,"ca":11.0,"fe":1.11,"vc":0.0,"va":12.0,"vd":0.1,"ve":0.19,"vk":3.2,"zn":2.36,"mg":22.0,"k":247,"b12":0.39,"b6":0.38,"folate":4.0,"omega3":0.1,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":173612},
+"Chicken Thigh Skinless Roasted":{"cal":179,"pro":24.8,"carb":0.0,"fat":8.15,"fiber":0.0,"ca":9.0,"fe":1.13,"vc":0.0,"va":8.0,"vd":0.2,"ve":0.18,"vk":3.9,"zn":1.92,"mg":24.0,"k":269,"b12":0.42,"b6":0.46,"folate":5.0,"omega3":0.08,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":172388},
+"Chicken Thigh With Skin Roasted":{"cal":232,"pro":23.3,"carb":0.0,"fat":14.7,"fiber":0.0,"ca":9.0,"fe":1.08,"vc":0.0,"va":16.0,"vd":0.2,"ve":0.19,"vk":3.3,"zn":1.73,"mg":22.0,"k":253,"b12":0.44,"b6":0.41,"folate":4.0,"omega3":0.14,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":173625},
+"Chicken Leg Quarter With Skin Roasted":{"cal":184,"pro":24.0,"carb":0.0,"fat":8.99,"fiber":0.0,"ca":12.0,"fe":1.09,"vc":0.0,"va":20.0,"vd":0.1,"ve":0.19,"vk":3.9,"zn":2.07,"mg":23.0,"k":264,"b12":0.38,"b6":0.41,"folate":5.0,"omega3":0.07,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":173617},
+"Chicken Leg Skinless Roasted":{"cal":174,"pro":24.2,"carb":0.0,"fat":7.8,"fiber":0.0,"ca":12.0,"fe":1.08,"vc":0.0,"va":7.0,"vd":0.1,"ve":0.16,"vk":3.6,"zn":2.11,"mg":24.0,"k":269,"b12":0.39,"b6":0.42,"folate":5.0,"omega3":0.07,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":172380},
+"Chicken Wing With Skin Roasted":{"cal":254,"pro":23.8,"carb":0.0,"fat":16.9,"fiber":0.0,"ca":18.0,"fe":0.84,"vc":0.0,"va":12.0,"vd":0.2,"ve":0.69,"vk":0.3,"zn":1.64,"mg":19.0,"k":212,"b12":0.35,"b6":0.56,"folate":9.0,"omega3":0.18,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":173630},
+"Turkey Mince Cooked":{"cal":203,"pro":27.4,"carb":0.0,"fat":10.4,"fiber":0.0,"ca":28.0,"fe":1.52,"vc":0.0,"va":24.0,"vd":0.2,"ve":0.11,"vk":0.0,"zn":3.11,"mg":30.0,"k":294,"b12":1.34,"b6":0.63,"folate":7.0,"omega3":0.17,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":171506},
+"Turkey Thigh Skinless Roasted":{"cal":159,"pro":25.1,"carb":0.46,"fat":6.25,"fiber":0.0,"ca":4.0,"fe":1.59,"vc":0.0,"va":6.0,"vd":0.3,"ve":0.07,"vk":0.0,"zn":3.26,"mg":23.0,"k":296,"b12":1.63,"b6":0.48,"folate":8.0,"omega3":0.11,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":172877},
+"Turkey Leg With Skin Roasted":{"cal":208,"pro":27.9,"carb":0.0,"fat":9.82,"fiber":0.0,"ca":32.0,"fe":2.3,"vc":0.0,"va":0.0,"vd":0.1,"ve":0.62,"vk":0.0,"zn":4.27,"mg":23.0,"k":280,"b12":0.36,"b6":0.33,"folate":9.0,"omega3":0.19,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":171494},
+"Cod Baked":{"cal":105,"pro":22.8,"carb":0.0,"fat":0.86,"fiber":0.0,"ca":14.0,"fe":0.49,"vc":1.0,"va":14.0,"vd":1.2,"ve":0.81,"vk":0.1,"zn":0.58,"mg":42.0,"k":244,"b12":1.05,"b6":0.28,"folate":8.0,"omega3":0.17,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":171956},
+"Haddock Baked":{"cal":90.0,"pro":20.0,"carb":0.0,"fat":0.55,"fiber":0.0,"ca":14.0,"fe":0.21,"vc":0.0,"va":21.0,"vd":0.6,"ve":0.55,"vk":0.1,"zn":0.4,"mg":26.0,"k":351,"b12":2.13,"b6":0.33,"folate":13.0,"omega3":0.17,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":174198},
+"Halibut Baked":{"cal":111,"pro":22.5,"carb":0.0,"fat":1.61,"fiber":0.0,"ca":9.0,"fe":0.2,"vc":0.0,"va":24.0,"vd":5.8,"ve":0.74,"vk":0.0,"zn":0.43,"mg":28.0,"k":528,"b12":1.27,"b6":0.63,"folate":14.0,"omega3":0.27,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":174201},
+"Sea Bass Baked":{"cal":124,"pro":23.6,"carb":0.0,"fat":2.56,"fiber":0.0,"ca":13.0,"fe":0.37,"vc":0.0,"va":64.0,"vd":0,"ve":0,"vk":0,"zn":0.52,"mg":53.0,"k":328,"b12":0.3,"b6":0.46,"folate":6.0,"omega3":0.86,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":173694},
+"Red Snapper Baked":{"cal":128,"pro":26.3,"carb":0.0,"fat":1.72,"fiber":0.0,"ca":40.0,"fe":0.24,"vc":1.6,"va":35.0,"vd":0,"ve":0,"vk":0,"zn":0.44,"mg":37.0,"k":522,"b12":3.5,"b6":0.46,"folate":6.0,"omega3":0.34,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":173699},
+"Grouper Baked":{"cal":118,"pro":24.8,"carb":0.0,"fat":1.3,"fiber":0.0,"ca":21.0,"fe":1.14,"vc":0.0,"va":50.0,"vd":0,"ve":0,"vk":0,"zn":0.51,"mg":37.0,"k":475,"b12":0.69,"b6":0.35,"folate":10.0,"omega3":0.27,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":171963},
+"Mahi Mahi Baked":{"cal":109,"pro":23.7,"carb":0.0,"fat":0.9,"fiber":0.0,"ca":19.0,"fe":1.45,"vc":0.0,"va":62.0,"vd":0,"ve":0,"vk":0,"zn":0.59,"mg":38.0,"k":533,"b12":0.69,"b6":0.46,"folate":6.0,"omega3":0.16,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":171992},
+"Catfish Baked":{"cal":144,"pro":18.4,"carb":0.0,"fat":7.19,"fiber":0.0,"ca":9.0,"fe":0.28,"vc":0.0,"va":1.0,"vd":0.3,"ve":0.97,"vk":2.5,"zn":0.58,"mg":23.0,"k":366,"b12":2.78,"b6":0.18,"folate":12.0,"omega3":0.19,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":175166},
+"Carp Baked":{"cal":162,"pro":22.9,"carb":0.0,"fat":7.17,"fiber":0.0,"ca":52.0,"fe":1.59,"vc":1.6,"va":10.0,"vd":0,"ve":0,"vk":0,"zn":1.9,"mg":38.0,"k":427,"b12":1.47,"b6":0.22,"folate":17.0,"omega3":0.9,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":174185},
+"Milkfish Baked":{"cal":190,"pro":26.3,"carb":0.0,"fat":8.63,"fiber":0.0,"ca":65.0,"fe":0.41,"vc":0.0,"va":33.0,"vd":0,"ve":0,"vk":0,"zn":1.05,"mg":38.0,"k":374,"b12":3.27,"b6":0.49,"folate":18.0,"omega3":0,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":171995},
+"Rainbow Trout Baked":{"cal":168,"pro":23.8,"carb":0.0,"fat":7.38,"fiber":0.0,"ca":30.0,"fe":0.36,"vc":2.9,"va":100,"vd":19.0,"ve":2.79,"vk":0.1,"zn":0.54,"mg":30.0,"k":450,"b12":4.11,"b6":0.39,"folate":12.0,"omega3":1.06,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":173718},
+"Swordfish Baked":{"cal":172,"pro":23.4,"carb":0.0,"fat":7.93,"fiber":0.0,"ca":6.0,"fe":0.45,"vc":0.0,"va":43.0,"vd":16.6,"ve":2.41,"vk":0.1,"zn":0.78,"mg":35.0,"k":499,"b12":1.62,"b6":0.61,"folate":2.0,"omega3":1.1,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":173704},
+"Herring Baked":{"cal":203,"pro":23.0,"carb":0.0,"fat":11.6,"fiber":0.0,"ca":74.0,"fe":1.41,"vc":0.7,"va":36.0,"vd":5.4,"ve":1.37,"vk":0.1,"zn":1.27,"mg":41.0,"k":419,"b12":13.1,"b6":0.35,"folate":12.0,"omega3":2.21,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":175117},
+"Atlantic Mackerel Baked":{"cal":262,"pro":23.8,"carb":0.0,"fat":17.8,"fiber":0.0,"ca":15.0,"fe":1.57,"vc":0.4,"va":54.0,"vd":0,"ve":0,"vk":0,"zn":0.94,"mg":97.0,"k":401,"b12":19.0,"b6":0.46,"folate":2.0,"omega3":1.42,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":175120},
+"Salmon Wild Atlantic Baked":{"cal":182,"pro":25.4,"carb":0.0,"fat":8.13,"fiber":0.0,"ca":15.0,"fe":1.03,"vc":0.0,"va":13.0,"vd":0,"ve":0,"vk":0,"zn":0.82,"mg":37.0,"k":628,"b12":3.05,"b6":0.94,"folate":29.0,"omega3":2.59,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":171998},
+"Salmon Sockeye Baked":{"cal":156,"pro":26.5,"carb":0.0,"fat":5.57,"fiber":0.0,"ca":11.0,"fe":0.52,"vc":0.0,"va":58.0,"vd":16.7,"ve":0.99,"vk":0.1,"zn":0.55,"mg":36.0,"k":436,"b12":4.47,"b6":0.83,"folate":7.0,"omega3":1.01,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":173692},
+"Tuna Steak Yellowfin Cooked":{"cal":130,"pro":29.2,"carb":0.0,"fat":0.59,"fiber":0.0,"ca":4.0,"fe":0.92,"vc":0.0,"va":22.0,"vd":2.0,"ve":0.29,"vk":0.1,"zn":0.45,"mg":42.0,"k":527,"b12":2.35,"b6":1.04,"folate":2.0,"omega3":0.13,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":172006},
+"Fish Roe Cooked":{"cal":204,"pro":28.6,"carb":1.92,"fat":8.23,"fiber":0.0,"ca":28.0,"fe":0.77,"vc":16.4,"va":91.0,"vd":0,"ve":0,"vk":0,"zn":1.28,"mg":26.0,"k":283,"b12":11.5,"b6":0.18,"folate":92.0,"omega3":3.12,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":174239},
+"Lobster Cooked":{"cal":89.0,"pro":19.0,"carb":0.0,"fat":0.86,"fiber":0.0,"ca":96.0,"fe":0.29,"vc":0.0,"va":1.0,"vd":0.0,"ve":1.0,"vk":0.0,"zn":4.05,"mg":43.0,"k":230,"b12":1.43,"b6":0.12,"folate":11.0,"omega3":0.25,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":174209},
+"King Crab Cooked":{"cal":97.0,"pro":19.4,"carb":0.0,"fat":1.54,"fiber":0.0,"ca":59.0,"fe":0.76,"vc":7.6,"va":9.0,"vd":0,"ve":0,"vk":0,"zn":7.62,"mg":63.0,"k":262,"b12":11.5,"b6":0.18,"folate":51.0,"omega3":0.46,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":174202},
+"Mussels Cooked":{"cal":172,"pro":23.8,"carb":7.39,"fat":4.48,"fiber":0.0,"ca":33.0,"fe":6.72,"vc":13.6,"va":91.0,"vd":0,"ve":0,"vk":0,"zn":2.67,"mg":37.0,"k":268,"b12":24.0,"b6":0.1,"folate":76.0,"omega3":0.87,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":174217},
+"Clams Cooked":{"cal":148,"pro":25.6,"carb":5.13,"fat":1.95,"fiber":0.0,"ca":92.0,"fe":2.81,"vc":22.1,"va":171,"vd":0,"ve":0,"vk":0,"zn":2.73,"mg":18.0,"k":628,"b12":98.9,"b6":0.11,"folate":29.0,"omega3":0.4,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":171975},
+"Scallops Steamed":{"cal":111,"pro":20.5,"carb":5.41,"fat":0.84,"fiber":0.0,"ca":10.0,"fe":0.58,"vc":0.0,"va":2.0,"vd":0.0,"ve":0.0,"vk":0.0,"zn":1.55,"mg":37.0,"k":314,"b12":2.15,"b6":0.11,"folate":20.0,"omega3":0.19,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":167742},
+"Octopus Cooked":{"cal":164,"pro":29.8,"carb":4.4,"fat":2.08,"fiber":0.0,"ca":106,"fe":9.54,"vc":8.0,"va":90.0,"vd":0.0,"ve":1.2,"vk":0.1,"zn":3.36,"mg":60.0,"k":630,"b12":36.0,"b6":0.65,"folate":24.0,"omega3":0.33,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":174249}};
+  Object.keys(NEW).forEach(function(n){
+    if (F[n]) return;
+    F[n] = NEW[n]; FN.push(n);
+    // Values are for cooked food, so don't ask for (and add) a cooking method on top.
+    if (typeof ALREADY_CALCULATED !== 'undefined') ALREADY_CALCULATED.push(n);
+  });
+  // Existing steaks: keep their nutrition values, just offer more sizes.
+  ['T-Bone Steak', 'Ribeye Steak', 'Sirloin Steak', 'Beef steak'].forEach(function(n){
+    if (F[n] && F[n].base === 100) F[n].q = [100,150,200,250,300,350,400,450,500,600,700,800,1000].map(function(g){ return g + 'g'; });
+  });
+
+  // Results open inside the card (not floating), so the cards below can't cover or clip them.
+  var st = document.createElement('style'); st.id = 'nz-foods-css';
+  st.textContent = '.sw .sd{position:static;margin-top:8px;max-height:290px;box-shadow:none;}';
+  document.head.appendChild(st);
+
+  // ── search: "tbone", "t bone" and "steak grilled" all work; best matches first ──
+  function findFoods(q){
+    q = q.toLowerCase().trim();
+    var joined = q.replace(/[^a-z0-9]/g, ''), words = q.replace(/-/g, '').split(/\s+/);
+    if (joined.length < 2) return [];
+    return FN.map(function(name){
+      var n = name.toLowerCase(), flat = n.replace(/-/g, ''), all = n.replace(/[^a-z0-9]/g, ''), s = -1;
+      if (n.indexOf(q) === 0 || all.indexOf(joined) === 0) s = 0;
+      else if ((' ' + n).indexOf(' ' + q) >= 0) s = 1;
+      else if (n.indexOf(q) >= 0) s = 2;
+      else if (words.every(function(w){ return n.indexOf(w) >= 0 || flat.indexOf(w) >= 0; })) s = 3;
+      else if (joined.length >= 4 && all.indexOf(joined) >= 0) s = 4;
+      return {name: name, s: s};
+    }).filter(function(x){ return x.s >= 0; })
+      .sort(function(a, b){ return a.s - b.s || a.name.length - b.name.length; })
+      .slice(0, 20).map(function(x){ return x.name; });
+  }
+  function showHits(drop, q, pick){
+    var hits = findFoods(q || '');
+    drop.style.display = hits.length ? 'block' : 'none'; drop.innerHTML = '';
+    hits.forEach(function(n){
+      var d = document.createElement('div'); d.className = 'si'; d.textContent = n;
+      d.onclick = function(){ pick(n); }; drop.appendChild(d);
+    });
+  }
+  searchFood = function(q){ ge('qtyArea').style.display = 'none'; selFood = null; showHits(ge('searchDrop'), q, function(n){ pickFood(n); }); };
+  searchPlanFood = function(q){ ge('planQtyArea').style.display = 'none'; planSelFood = null; showHits(ge('planDrop'), q, function(n){ pickPlanFood(n); }); };
+
+  // ── custom grams (only for foods measured in grams, not "1 egg" or "2 slices") ──
+  function addGrams(chips, food, setQty){
+    var old = chips.parentNode.querySelector('.nz-grams'); if (old) old.remove();
+    if (!food || food.base < 100 || !food.q.every(function(x){ return /^\d+(\.\d+)?\s*g\b/.test(x); })) return;
+    var inp = document.createElement('input');
+    inp.className = 'inp nz-grams'; inp.type = 'number'; inp.inputMode = 'decimal'; inp.min = '1'; inp.max = '5000';
+    inp.placeholder = 'Or type any amount in grams'; inp.setAttribute('aria-label', 'Custom amount in grams');
+    inp.style.margin = '0 0 12px';
+    inp.oninput = function(){
+      var g = parseFloat(inp.value);
+      chips.querySelectorAll('.chip').forEach(function(c){ c.classList.remove('on'); });
+      setQty(g > 0 && g <= 5000 ? g + 'g' : null);
+    };
+    chips.addEventListener('click', function(e){ if (e.target.closest('.chip')) inp.value = ''; });
+    chips.insertAdjacentElement('afterend', inp);
+  }
+  var _pick = pickFood;
+  pickFood = function(name){
+    _pick(name);
+    var chips = ge('qtyChips');
+    if (chips) addGrams(chips, F[name], function(q){ selQty = q; if (q) updateFoodPreview(name, q); });
+  };
+  var _pickPlan = pickPlanFood;
+  pickPlanFood = function(name){
+    planSelQty = null; // don't carry the previous food's portion over
+    _pickPlan(name);
+    var chips = ge('planQtyChips');
+    if (chips) addGrams(chips, F[name], function(q){ planSelQty = q; });
+  };
+})();
+</script>
 </body>
 </html>
