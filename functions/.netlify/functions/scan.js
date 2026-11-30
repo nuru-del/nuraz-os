@@ -17,7 +17,7 @@ export async function onRequest(context) {
     const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + env.GROQ_API_KEY },
-      body: JSON.stringify({ model: 'meta-llama/llama-4-scout-17b-16e-instruct', max_tokens: 1000, messages: msgs, temperature: 0.1 }),
+      body: JSON.stringify({ model: 'qwen/qwen3.8-27b', max_completion_tokens: 2000, reasoning_effort: 'none', response_format: { type: 'json_object' }, messages: msgs, temperature: 0.1 }),
     });
     const data = await res.json();
     if (data.choices && data.choices[0]) {
@@ -26,6 +26,9 @@ export async function onRequest(context) {
       if (match) { try { return J(200, JSON.parse(match[0])); } catch (e) {} }
       return J(200, { error: 'Could not parse food data', raw: text.substring(0, 200) });
     }
-    return J(500, { error: 'No response from AI' });
+    console.error('Groq scan', res.status, (data.error && data.error.message) || 'empty reply');
+    if (res.status === 401) return J(502, { error: 'The AI key is no longer valid and needs replacing.' });
+    if (res.status === 429) return J(429, { error: 'The AI is busy right now. Try again in a minute.' });
+    return J(502, { error: 'Photo scanning is unavailable right now (code ' + res.status + ').' });
   } catch (e) { return J(500, { error: e.message }); }
 }

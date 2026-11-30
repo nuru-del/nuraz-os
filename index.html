@@ -1776,6 +1776,7 @@ var EXL={
   ]},
   Back:{icon:'🔙',ex:[
     {n:'Pull Ups',eq:'Bodyweight',f:'Dead hang every rep. Depress scapula first. Pull chest to bar, elbows drive down. Full extension at bottom.'},
+    {n:'Assisted Pull Ups',eq:'Assisted',f:'Enter how much the machine or band helps you. Less help means you are getting stronger. Dead hang, chest to bar, slow on the way down.'},
     {n:'Chin Ups',eq:'Bodyweight',f:'Supinated grip. Elbows drive down to hips. More bicep involvement. Full dead hang at bottom. Pull to chin over bar.'},
     {n:'Weighted Pull Ups',eq:'Bodyweight',f:'Belt or dumbbell between knees. Same form as bodyweight. Add weight when you can do 10+ clean reps.'},
     {n:'Lat Pulldowns',eq:'Cable',f:'Wide grip. Lean back 20-30 degrees, chest up. Pull bar to upper chest. Lead with elbows. Full stretch at top.'},
@@ -1916,11 +1917,11 @@ function getRoutineFor(day){if(D.customR&&D.customR[day]&&D.customR[day].length)
 function getWts(eq,ph){
   var c=[];for(var v=2.5;v<=100;v=Math.round((v+2.5)*10)/10)c.push(v+'kg');
   var db=['1.25kg','2.5kg','4kg','5kg','6kg','7.5kg','8kg','10kg','12.5kg','15kg','17.5kg','20kg','22.5kg','25kg','27.5kg','30kg','32.5kg','35kg','37.5kg','40kg'];
-  var bb=[];for(var v=20;v<=200;v+=5)bb.push(v+'kg');
+  var bb=['1.25kg','2.5kg','3.75kg'];for(var v=5;v<=200;v+=2.5)bb.push(v+'kg');
   var mc=[];for(var v=5;v<=200;v+=5)mc.push(v+'kg');
   var bw=['Bodyweight','+2.5kg','+5kg','+7.5kg','+10kg','+15kg','+20kg','+25kg'];
   if(ph)return db.map(function(w){return w+' each';});
-  if(eq==='Cable')return c;if(eq==='Barbell')return bb;if(eq==='Machine')return mc;if(eq==='Bodyweight')return bw;return db;
+  if(eq==='Cable'||eq==='Assisted')return c;if(eq==='Barbell')return bb;if(eq==='Machine')return mc;if(eq==='Bodyweight')return bw;return db;
 }
 function getForm(name){
   var tip='Focus on the target muscle. Control the eccentric. Full range every rep.';
@@ -1951,8 +1952,11 @@ function openBuilder(){
     '<button class="btn mt10" onclick="saveBuilder()">✅ Save Routine</button></div><div id="dayEdit"></div>';
 }
 function changeBuilderSplit(val){var p=D.profile||{};p.split=val;D.profile=p;D.customR={};svUser();openBuilder();populateSel();}
+var _seededDays={};
 function editDay(day){
   if(!D.customR)D.customR={};if(!D.customR[day])D.customR[day]=[];
+  if(!D.customR[day].length&&DEF_PPL[day]&&!_seededDays[CU+day])D.customR[day]=DEF_PPL[day].slice();
+  _seededDays[CU+day]=1;
   var cur=D.customR[day];
   var el=ge('dayEdit');if(!el)return;
   el.innerHTML='<div class="card au"><div class="sl" style="margin-top:0;">Editing: <span class="ca">'+day+'</span></div>'+
@@ -2330,11 +2334,20 @@ function loadSession(){
 function delSession(date){if(!window.confirm('Delete this session?'))return;D.gym=(D.gym||[]).filter(function(s){return s.date!==date;});svUser();renderGymHist();}
 
 // ── PR DETECTION ──────────────────────────────────────────────────────
+// Sets as they count towards progress. Tagged sets (f: 'form' or 'pause') count only their
+// clean reps (cr); with none entered they are left out. The logged reps are never changed.
+function cleanSets(sets){
+  return (sets||[]).map(function(st){
+    if(!st.f)return st;
+    var c=parseInt(st.cr)||0,r=parseInt(st.r)||0;
+    return c>0?{w:st.w,r:String(Math.min(c,r))}:null;
+  }).filter(Boolean);
+}
 function getExPR(name){
   var best=0;
   (D.gym||[]).forEach(function(s){
     s.exercises.forEach(function(e){
-      if(e.name===name&&e.sets){e.sets.forEach(function(st){var w=parseFloat(st.w)||0;if(w>best)best=w;});}
+      if(e.name===name&&e.sets){cleanSets(e.sets).forEach(function(st){var w=parseFloat(st.w)||0;if(w>best)best=w;});}
     });
   });
   return best;
@@ -2345,12 +2358,12 @@ function checkPRs(session){
     var prevBest=0;
     (D.gym||[]).slice(0,-1).forEach(function(s){
       s.exercises.forEach(function(e){
-        if(e.name===ex.name&&e.sets){e.sets.forEach(function(st){var w=parseFloat(st.w)||0;if(w>prevBest)prevBest=w;});}
+        if(e.name===ex.name&&e.sets){cleanSets(e.sets).forEach(function(st){var w=parseFloat(st.w)||0;if(w>prevBest)prevBest=w;});}
       });
     });
     var newBest=0;
-    (ex.sets||[]).forEach(function(st){var w=parseFloat(st.w)||0;if(w>newBest)newBest=w;});
-    if(newBest>0&&newBest>prevBest)newPRs.push({name:ex.name,weight:newBest,prev:prevBest});
+    cleanSets(ex.sets).forEach(function(st){var w=parseFloat(st.w)||0;if(w>newBest)newBest=w;});
+    if(prevBest>0&&newBest>prevBest)newPRs.push({name:ex.name,weight:newBest,prev:prevBest});
   });
   return newPRs;
 }
@@ -2830,7 +2843,7 @@ function renderStats(){
 function renderExSel(){var sel=ge('exSel');if(!sel)return;var names=[];(D.gym||[]).forEach(function(s){s.exercises.forEach(function(e){if(names.indexOf(e.name)<0)names.push(e.name);});});sel.innerHTML=names.length?names.map(function(n){return '<option>'+n+'</option>';}).join(''):'<option>No sessions logged yet</option>';}
 function renderExChart(){
   var name=ge('exSel').value;if(!name)return;
-  var pts=[];(D.gym||[]).forEach(function(s){s.exercises.forEach(function(e){if(e.name===name&&e.sets&&e.sets.length){var mx=Math.max.apply(null,e.sets.map(function(st){return parseFloat(st.w)||0;}));if(mx>0)pts.push({d:new Date(s.date).toLocaleDateString('en',{month:'short',day:'numeric'}),w:mx});}});});
+  var pts=[];(D.gym||[]).forEach(function(s){s.exercises.forEach(function(e){if(e.name===name&&e.sets&&e.sets.length){var mx=Math.max.apply(null,cleanSets(e.sets).map(function(st){return parseFloat(st.w)||0;}));if(isFinite(mx)&&mx!==0)pts.push({d:new Date(s.date).toLocaleDateString('en',{month:'short',day:'numeric'}),w:mx});}});});
   var ctx=ge('exChart');if(!ctx)return;if(charts.ex)charts.ex.destroy();if(!pts.length)return;
   charts.ex=new Chart(ctx,{type:'line',data:{labels:pts.map(function(p){return p.d;}),datasets:[{data:pts.map(function(p){return p.w;}),borderColor:tcv('--purple'),backgroundColor:tcva('--purple',isDarkTheme()?.15:.08),tension:0.4,fill:true,pointBackgroundColor:tcv('--purple'),pointRadius:5}]},options:mkChartOpts()});
 }
@@ -3098,21 +3111,25 @@ function sendChat() {
   .then(function(data) {
     chatThinking = false;
     if (thinkEl) thinkEl.remove();
-    var reply = '';
+    var reply = '', failed = false;
     if (data.content && data.content[0] && data.content[0].text) {
       reply = data.content[0].text;
     } else if (data.error) {
-      reply = 'Error: ' + data.error.message;
+      reply = typeof data.error === 'string' ? data.error : (data.error.message || 'Something went wrong. Try again.');
+      failed = true;
     } else {
       reply = 'Something went wrong. Try again.';
+      failed = true;
     }
     addMsg(reply, 'ai');
-    chatHistory.push({role: 'assistant', content: reply});
+    if (failed) chatHistory.pop();
+    else chatHistory.push({role: 'assistant', content: reply});
     updateChatContext();
   })
   .catch(function(err) {
     chatThinking = false;
     if (thinkEl) thinkEl.remove();
+    chatHistory.pop();
     addMsg('Connection error. Check your internet and try again.', 'ai');
   });
 }
@@ -3905,6 +3922,7 @@ function generateDietPlan(){
   .then(function(data){
     if(btn){btn.textContent='✨ Generate My Plan';btn.disabled=false;}
     var text=(data.content&&data.content[0]?data.content[0].text:'').trim();
+    if(!text){alert(typeof data.error==='string'?data.error:'Could not make a plan. Try again.');return;}
     try{
       var json=text.replace(/```json|```/g,'').trim();
       var plan=JSON.parse(json);
@@ -4122,7 +4140,7 @@ function recoveryVolMult(){if(!D.recoveryMode)return 1;var wk=recoveryWeek();ret
 
 // ── PLATEAU DETECTOR ──
 function exerciseTops(name){
-  var pts=[];(D.gym||[]).forEach(function(s){s.exercises.forEach(function(e){if(e.name===name&&e.sets&&e.sets.length){var mx=Math.max.apply(null,e.sets.map(function(st){return parseFloat(st.w)||0;}));if(mx>0)pts.push({date:new Date(s.date),w:mx});}});});
+  var pts=[];(D.gym||[]).forEach(function(s){s.exercises.forEach(function(e){if(e.name===name&&e.sets&&e.sets.length){var mx=Math.max.apply(null,cleanSets(e.sets).map(function(st){return parseFloat(st.w)||0;}));if(mx>0)pts.push({date:new Date(s.date),w:mx});}});});
   return pts;
 }
 function detectPlateau(name){
@@ -4223,7 +4241,7 @@ function diagAskCoach(){
   fetch('/.netlify/functions/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({system:'You are a concise, no-nonsense hypertrophy coach.',messages:[{role:'user',content:prompt}]})})
   .then(function(r){return r.json();}).then(function(data){
     if(btn){btn.style.display='none';}
-    var t=(data.content&&data.content[0]?data.content[0].text:'Could not reach coach.');
+    var t=(data.content&&data.content[0]?data.content[0].text:(typeof data.error==='string'?data.error:'Could not reach coach.'));
     ge('diagAiOut').innerHTML='<div class="glass-card" style="animation:card3dIn .4s both;"><div style="font-size:10px;font-weight:700;letter-spacing:1px;color:var(--accent);margin-bottom:8px;">🧠 COACH</div><div style="font-size:13px;line-height:1.6;">'+t.split('\n').join('<br>')+'</div></div>';
   }).catch(function(){if(btn){btn.textContent='🧠 Get AI coach’s deeper take';btn.disabled=false;}});
 }
@@ -4255,7 +4273,7 @@ function stopRest(){if(_restInt)clearInterval(_restInt);ge('restPanel').classLis
 
 // ── OVERLOAD HINTS ──
 function lastPerf(name){
-  var found=null;(D.gym||[]).forEach(function(s){s.exercises.forEach(function(e){if(e.name===name&&e.sets&&e.sets.length){var top=e.sets.reduce(function(b,st){var w=parseFloat(st.w)||0;return w>(b.w||0)?{w:w,r:parseInt(st.r)||0}:b;},{w:0,r:0});if(top.w>0)found={w:top.w,r:top.r,date:s.date};}});});
+  var found=null;(D.gym||[]).forEach(function(s){s.exercises.forEach(function(e){if(e.name===name&&e.sets&&e.sets.length){var top=cleanSets(e.sets).reduce(function(b,st){var w=parseFloat(st.w)||0;return w>(b.w||0)?{w:w,r:parseInt(st.r)||0}:b;},{w:0,r:0});if(top.w>0)found={w:top.w,r:top.r,date:s.date};}});});
   return found;
 }
 function overloadHint(name,repRange){
@@ -4577,13 +4595,13 @@ if(!D.supps||!D.supps.length){
   <div class="chat-hdr">
     <div>
       <div class="chat-hdr-title">🧠 AI Coach</div>
-      <div class="chat-hdr-sub">Powered by Claude · Knows your data</div>
+      <div class="chat-hdr-sub">Knows your food, training and sleep</div>
     </div>
     <button class="chat-close" onclick="toggleChat()">×</button>
   </div>
   <div class="chat-context-bar" id="chatContextBar">Loading your data...</div>
   <div class="chat-msgs" id="chatMsgs">
-    <div class="chat-msg ai">Hey! I'm your AI coach. I have full access to your nutrition, training, sleep and body data. Ask me anything — about your progress, what to eat, how to train, recovery, or anything fitness related.</div>
+    <div class="chat-msg ai">Hey! I'm your AI coach. I can see your food today, recent workouts, sleep and weight. Ask me anything.</div>
   </div>
   <div class="chat-suggestions" id="chatSugs">
     <div class="chat-sug" onclick="askSug(this)">How are my macros today?</div>
@@ -5087,6 +5105,501 @@ if(!D.supps||!D.supps.length){
     var chips = ge('planQtyChips');
     if (chips) addGrams(chips, F[name], function(q){ planSelQty = q; });
   };
+})();
+</script>
+<script id="nz-train">
+/* NurazOS simple training: pick a workout, log one exercise at a time, tag sets whose reps mislead.
+   A tagged set keeps its logged reps (r) and adds f:'form'|'pause' and optional cr (clean reps).
+   cleanSets() in the main script decides what counts towards progress. */
+(function(){
+  if (window.__nzTrain) return; window.__nzTrain = 1;
+
+  var css = [
+    '#pg-training .tx-hide,.tx-hide{display:none!important}',
+    '.date-nav .tx-date{position:relative;flex:1}',
+    '.date-nav .tx-date input{position:absolute!important;inset:0;width:100%!important;height:100%;opacity:0;cursor:pointer}',
+    '.tx-h1{font-size:19px;font-weight:700;letter-spacing:-.4px;margin:4px 0 12px}',
+    '.tx-list{display:grid;gap:8px}',
+    '.tx-pick{display:flex;justify-content:space-between;align-items:center;width:100%;padding:17px 18px;border:0;border-radius:18px;background:var(--card);color:var(--text);font:600 16px var(--font);text-align:left;cursor:pointer}',
+    '.tx-pick.next{background:var(--accent);color:var(--on-accent,#111)}',
+    '.tx-pick small{font-size:12px;font-weight:600;opacity:.75}',
+    '.tx-links{display:flex;justify-content:center;gap:6px;margin:8px 0 14px}',
+    '.tx-link{background:none;border:0;color:var(--sub);font:600 13px var(--font);padding:12px;cursor:pointer}',
+    '.tx-fold{background:var(--card);border-radius:18px;margin-bottom:8px;padding:0 18px}',
+    '.tx-fold>summary{list-style:none;cursor:pointer;padding:16px 0;font-size:15px;font-weight:600;display:flex;justify-content:space-between}',
+    '.tx-fold>summary::-webkit-details-marker,.tx-day>summary::-webkit-details-marker{display:none}',
+    '.tx-fold>summary::after{content:"+";color:var(--sub);font-weight:500}',
+    '.tx-fold[open]>summary::after{content:"–"}',
+    '.tx-fold>.card,.tx-fold .card{padding:0 0 16px!important;margin:0!important;border:0!important;background:none!important}',
+    '#pg-training.tx-on>*:not(#routineArea){display:none!important}',
+    'body:has(#pg-training.on.tx-on) #chatBtn{display:none!important}',
+    'body:not(:has(#pg-training.on)) #restFab,body:not(:has(#pg-training.on)) #restPanel{display:none!important}',
+    '.bx #restFab{bottom:calc(92px + env(safe-area-inset-bottom));color:var(--on-accent,#111)}',
+    '.bx #restPanel{bottom:calc(156px + env(safe-area-inset-bottom))}',
+    '.tx-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}',
+    '.tx-top .tx-h1{margin:0}.tx-top small{display:block;font-size:12px;font-weight:500;color:var(--sub);letter-spacing:0;margin-top:2px}',
+    '.tx-note{font-size:12.5px;color:var(--sub);line-height:1.5;margin:0 0 10px}',
+    '.tx-ex{background:var(--card);border-radius:18px;margin-bottom:8px;overflow:hidden}',
+    '.tx-exh{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:16px;background:none;border:0;color:var(--text);font:600 15.5px var(--font);text-align:left;cursor:pointer}',
+    '.tx-exh span{color:var(--sub);font-size:12.5px;font-weight:600;white-space:nowrap}',
+    '.tx-exh span.done{color:var(--green)}',
+    '.tx-body{padding:0 16px 16px}',
+    '.tx-aim{font-size:13px;color:var(--accent);font-weight:600;margin:-6px 0 12px;line-height:1.45}',
+    '.tx-cols,.tx-set{display:grid;grid-template-columns:16px minmax(0,1.5fr) minmax(0,.75fr) 88px;gap:8px;align-items:center}',
+    '.tx-cols{font-size:11.5px;color:var(--sub);margin-bottom:6px}.tx-cols span{text-align:center}',
+    '.tx-set{margin-bottom:8px}.tx-set>b{font-size:13px;color:var(--sub);font-weight:600}',
+    '.tx-w{display:flex;background:var(--bg2);border-radius:12px;overflow:hidden}',
+    '.tx-w button{width:30px;flex:none;border:0;background:none;color:var(--sub);font:500 19px var(--font);padding:0;cursor:pointer}',
+    '.tx-w input,.tx-r{width:100%;min-width:0;height:44px;border:0;background:none;color:var(--text);text-align:center;font:600 16px var(--font);padding:0;-moz-appearance:textfield;box-shadow:none!important}',
+    '.tx-r{background:var(--bg2);border-radius:12px}',
+    '.tx-w input::-webkit-inner-spin-button,.tx-r::-webkit-inner-spin-button{-webkit-appearance:none}',
+    '.tx-tag{height:44px;border:0;border-radius:12px;background:var(--bg2);color:var(--sub);font:600 12px var(--font);padding:0 4px;cursor:pointer}',
+    '.tx-tag.f{background:color-mix(in srgb,#FF9500 20%,transparent);color:#FF9F1C}',
+    '.tx-ask{background:var(--bg2);border-radius:14px;padding:13px;margin:0 0 12px;font-size:13px;line-height:1.5}',
+    '.tx-ask p{margin:0 0 10px}.tx-ask .tx-opts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}',
+    '.tx-opts button{border:1.5px solid var(--border);background:none;color:var(--text);border-radius:11px;padding:11px 2px;font:600 12.5px var(--font);cursor:pointer}',
+    '.tx-opts button.on{border-color:var(--accent);color:var(--accent)}',
+    '.tx-ask label{display:block;margin-top:12px;font-weight:600}.tx-ask label small{display:block;color:var(--sub);font-weight:400;font-size:12px}',
+    '.tx-ask input{width:100%;height:44px;margin-top:8px;border:1.5px solid var(--border);border-radius:11px;background:none;color:var(--text);text-align:center;font:600 16px var(--font);box-sizing:border-box}',
+    '.tx-ask .tx-ok{width:100%;margin-top:10px}',
+    '.tx-more{display:flex;flex-wrap:wrap;gap:2px;margin:2px -8px 6px}.tx-more .tx-link{padding:10px 8px}',
+    '.tx-tip{font-size:13px;color:var(--sub);line-height:1.6;margin:0 0 12px}',
+    '.tx-add{width:100%;height:48px;border:0;border-radius:16px;background:none;color:var(--sub);font:600 14px var(--font);text-align:center;text-align-last:center;margin:2px 0 10px;cursor:pointer}',
+    '.tx-day{border-top:1px solid var(--border)}.tx-day:first-child{border-top:0}',
+    '.tx-day>summary{list-style:none;cursor:pointer;padding:13px 0;display:flex;justify-content:space-between;gap:10px;font-size:14px;font-weight:600}',
+    '.tx-day>summary span{color:var(--sub);font-weight:500;font-size:12.5px;white-space:nowrap}',
+    '.tx-hx{margin:0 0 12px;font-size:13px}.tx-hx>div:first-child{font-weight:600;margin-bottom:6px}',
+    '.tx-sets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}',
+    '.tx-chip{border:0;border-radius:10px;background:var(--bg2);color:var(--text);padding:10px 11px;font:500 12.5px var(--font);cursor:pointer}',
+    '.tx-chip.f{color:#FF9F1C}',
+    '.tx-micro{width:100%;text-align:center}',
+    '.bx .chat-msg.user{color:var(--on-accent,#111)}.chat-msg.ai{white-space:pre-wrap}'
+  ].join('\n');
+  var st = document.createElement('style'); st.id = 'nz-train-css'; st.textContent = css; document.head.appendChild(st);
+
+  // ── helpers ──
+  var TAGS = {form: 'Bad form', pause: 'Mini-break'};
+  function esc(x){ return String(x == null ? '' : x).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function num(x){ var n = parseFloat(String(x == null ? '' : x).replace(',', '.')); return isFinite(n) ? n : 0; }
+  function int(x){ return Math.max(0, parseInt(x, 10) || 0); }
+  function isAssisted(ex){ return ex.eq === 'Assisted' || /assisted/i.test(ex.n || ex.name || ''); }
+  // Stored exactly like before ("40kg", "12kg each", "Bodyweight", "+5kg"). Assisted help is negative ("-20kg").
+  function storeW(ex, w){
+    var n = Math.abs(num(w));
+    if (isAssisted(ex)) return n ? '-' + n + 'kg' : 'Bodyweight';
+    if (ex.eq === 'Bodyweight') return n ? '+' + n + 'kg' : 'Bodyweight';
+    return n + 'kg' + (ex.ph ? ' each' : '');
+  }
+  function showW(w){
+    var n = num(w);
+    if (n < 0) return -n + 'kg help';
+    return n ? String(w) : 'Bodyweight';
+  }
+  function showSet(x){
+    var t = showW(x.w) + ' × ' + (x.r || '–');
+    if (!x.f) return t;
+    var c = Math.min(int(x.cr), int(x.r));
+    return t + (c ? ' · ' + c + ' clean' : ' · not counted');
+  }
+  function lastSets(name){
+    for (var i = (D.gym || []).length - 1; i >= 0; i--) {
+      var e = (D.gym[i].exercises || []).find(function(x){ return x.name === name && (x.sets || []).some(function(y){ return int(y.r); }); });
+      if (e) return e.sets.filter(function(y){ return int(y.r); });
+    }
+    return null;
+  }
+  // Most recent workout that still has countable sets
+  function lastClean(name){
+    for (var i = (D.gym || []).length - 1; i >= 0; i--) {
+      var e = (D.gym[i].exercises || []).find(function(x){ return x.name === name; });
+      var c = e ? cleanSets(e.sets).filter(function(y){ return int(y.r); }) : [];
+      if (c.length) return c;
+    }
+    return null;
+  }
+
+  // lastPerf/overloadHint only understand positive weights; bodyweight and assisted lifts get their own hint.
+  function aim(ex){
+    var easy = deloadActive() || D.recoveryMode, hi = parseInt(String(ex.reps || '').split('-').pop(), 10) || 12;
+    var c = lastClean(ex.n);
+    if (isAssisted(ex)) {
+      if (!c) return 'Enter how much help the machine gives you. Less help = stronger.';
+      var best = c.reduce(function(a, b){ return num(b.w) > num(a.w) || (num(b.w) === num(a.w) && int(b.r) > int(a.r)) ? b : a; });
+      var help = -num(best.w), last = 'Last: ' + showW(best.w) + ' × ' + int(best.r);
+      if (easy) return last + ' · take it easy this week';
+      if (int(best.r) < hi || help <= 0) return last + ' → try ' + (int(best.r) + 1) + ' reps';
+      var less = Math.max(0, help - 2.5);
+      return last + ' → try ' + (less ? less + 'kg help' : 'no help');
+    }
+    var h = overloadHint(ex.n, ex.reps);
+    if (h) return h;
+    if (c) {
+      var top = Math.max.apply(null, c.map(function(x){ return int(x.r); }));
+      return 'Last: ' + top + ' reps' + (easy ? ' · take it easy this week' : ' → try ' + (top + 1));
+    }
+    return '';
+  }
+
+  // A later set beating an earlier one at the same or a heavier weight usually means form slipped or there was a pause.
+  function oddSet(ex, i){
+    var me = ex.sets[i];
+    if (!int(me.r) || me.f || me.ok) return -1;
+    var w = isAssisted(ex) ? -Math.abs(num(me.w)) : num(me.w);
+    for (var j = 0; j < i; j++) {
+      var o = ex.sets[j];
+      if (o.f || !int(o.r)) continue;
+      var ow = isAssisted(ex) ? -Math.abs(num(o.w)) : num(o.w);
+      if (w >= ow && int(me.r) > int(o.r)) return j;
+    }
+    return -1;
+  }
+
+  function askHTML(x, msg){
+    function b(f, label){ return '<button data-a="setf" data-f="' + f + '"' + ((x.f || '') === f ? ' class="on"' : '') + '>' + label + '</button>'; }
+    return '<p>' + msg + '</p><div class="tx-opts">' + b('', 'All clean') + b('form', 'Bad form') + b('pause', 'Mini-break') + '</div>' +
+      (x.f ? '<label>' + (x.f === 'pause' ? 'Reps before the break' : 'Reps with good form') +
+        '<small>Only these count. Leave blank to leave this set out of your progress.</small>' +
+        '<input type="number" inputmode="numeric" min="0" max="' + int(x.r) + '" data-k="cr" value="' + esc(x.cr || '') + '" placeholder="Out of ' + int(x.r) + '"></label>' +
+        '<button class="btn tx-ok" data-a="doneask">Done</button>' : '');
+  }
+
+  // ── current workout (kept on this device until saved, so a refresh can't lose it) ──
+  var W = null;
+  function draftKey(){ return 'nz_draft_' + CU; }
+  function keep(){ try { if (W) localStorage.setItem(draftKey(), JSON.stringify(W)); else localStorage.removeItem(draftKey()); } catch (e) {} }
+  function restore(){
+    try {
+      var d = JSON.parse(localStorage.getItem(draftKey()) || 'null');
+      if (d && d.ex && Date.now() - d.started < 86400000) { W = d; return true; }
+      localStorage.removeItem(draftKey());
+    } catch (e) {}
+    return false;
+  }
+  function makeEx(ex){
+    var prev = lastSets(ex.n), n = Math.min(6, Math.max(prev ? prev.length : 3, 1)), sets = [];
+    for (var i = 0; i < n; i++) {
+      var p = prev && prev[Math.min(i, prev.length - 1)], pw = p ? Math.abs(num(p.w)) : 0;
+      sets.push({w: pw ? String(pw) : '', r: '', f: '', cr: ''});
+    }
+    return {n: ex.n, reps: ex.reps || '8-12', eq: ex.eq || 'Dumbbell', ph: !!ex.ph, sets: sets};
+  }
+  function uniqueDate(d){
+    var t = new Date(d).getTime();
+    while ((D.gym || []).some(function(s){ return new Date(s.date).getTime() === t; })) t++;
+    return new Date(t).toISOString();
+  }
+  function begin(type){
+    var exs = getRoutineFor(type);
+    if (!exs || !exs.length) { alert('This day has no exercises yet. Tap "Edit routine" to add some.'); return; }
+    W = {type: type, date: gymDate.toISOString(), started: Date.now(), open: 0, ex: exs.map(makeEx)};
+    keep(); draw(); window.scrollTo(0, 0);
+  }
+  loadSession = function(){ var v = ge('sessionSel').value; if (v === 'Rest Day') restDay(); else if (v) begin(v); };
+  function restDay(){
+    D.gym = D.gym || [];
+    D.gym.push({type: 'Rest Day', date: uniqueDate(gymDate), exercises: []});
+    svUser(); renderGymHist(); renderPick(); showSync('Rest day logged', 2000);
+  }
+
+  function count(ex){ return ex.sets.filter(function(x){ return int(x.r); }).length; }
+  function tagText(x){ return x.f ? TAGS[x.f] : 'Clean'; }
+  function askFor(ex, i){
+    var x = ex.sets[i], odd = oddSet(ex, i);
+    if (!x.ask && odd < 0) return '';
+    return '<div class="tx-ask">' + askHTML(x, odd >= 0 && !x.f
+      ? 'More reps than set ' + (odd + 1) + ', without an easier weight. How were they?' : 'How were these reps?') + '</div>';
+  }
+  function setHTML(ex, i){
+    var x = ex.sets[i];
+    return '<div data-s="' + i + '"><div class="tx-set"><b>' + (i + 1) + '</b>' +
+      '<div class="tx-w"><button data-a="dn" aria-label="Less weight">−</button><input type="number" inputmode="decimal" step="any" min="0" data-k="w" aria-label="Weight, set ' + (i + 1) + '" value="' + esc(x.w) + '" placeholder="' + (ex.eq === 'Bodyweight' || isAssisted(ex) ? '0' : 'kg') + '"><button data-a="up" aria-label="More weight">+</button></div>' +
+      '<input class="tx-r" type="number" inputmode="numeric" min="0" data-k="r" aria-label="Reps, set ' + (i + 1) + '" value="' + esc(x.r) + '" placeholder="–">' +
+      '<button class="tx-tag' + (x.f ? ' f' : '') + '" data-a="tag">' + tagText(x) + '</button></div>' +
+      '<div class="tx-askbox">' + askFor(ex, i) + '</div></div>';
+  }
+  function exHTML(ex, e){
+    var done = count(ex), open = W.open === e;
+    var h = '<div class="tx-ex" data-e="' + e + '"><button class="tx-exh" data-a="open" aria-expanded="' + open + '">' + esc(ex.n) +
+      '<span' + (done ? ' class="done"' : '') + '>' + (done ? done + (done === 1 ? ' set' : ' sets') : esc(ex.reps) + (/\d/.test(ex.reps) ? ' reps' : '')) + '</span></button>';
+    if (!open) return h + '</div>';
+    var hint = aim(ex);
+    var unit = isAssisted(ex) ? 'Help (kg)' : ex.eq === 'Bodyweight' ? 'Added kg' : ex.ph ? 'kg per hand' : 'kg';
+    return h + '<div class="tx-body">' + (hint ? '<div class="tx-aim">' + esc(hint) + '</div>' : '') +
+      '<div class="tx-cols"><span></span><span>' + unit + '</span><span>Reps</span><span>Quality</span></div>' +
+      ex.sets.map(function(_, i){ return setHTML(ex, i); }).join('') +
+      '<div class="tx-more"><button class="tx-link" data-a="addset">+ Set</button>' +
+      (ex.sets.length > 1 ? '<button class="tx-link" data-a="rmset">− Set</button>' : '') +
+      '<button class="tx-link" data-a="tip">Form tip</button><button class="tx-link" data-a="video">Video</button></div>' +
+      (ex.tip ? '<p class="tx-tip">' + esc(getForm(ex.n)) + '</p>' : '') +
+      (e < W.ex.length - 1 ? '<button class="btn" data-a="next">Next exercise</button>' : '') + '</div></div>';
+  }
+  function draw(){
+    var pg = ge('pg-training'), area = ge('routineArea'); if (!pg || !area) return;
+    pg.classList.toggle('tx-on', !!W);
+    if (!W) { area.innerHTML = ''; return; }
+    var note = deloadActive() ? 'Deload week: the targets below are lighter.' :
+      D.recoveryMode ? 'Recovery week ' + recoveryWeek() + ': the targets below are lighter.' : '';
+    area.innerHTML = '<div class="tx-top"><div class="tx-h1">' + esc(W.type) + '<small>' + esc(fmtDate(new Date(W.date))) + '</small></div>' +
+      '<button class="tx-link" data-a="cancel">Cancel</button></div>' +
+      (note ? '<p class="tx-note">' + note + '</p>' : '') +
+      W.ex.map(exHTML).join('') +
+      '<select class="tx-add" data-a="addex" aria-label="Add an exercise"><option value="">+ Add exercise</option>' +
+      Object.keys(EXL).map(function(g){
+        return '<optgroup label="' + esc(g) + '">' + EXL[g].ex.map(function(x){ return '<option>' + esc(x.n) + '</option>'; }).join('') + '</optgroup>';
+      }).join('') + '</select><button class="btn" data-a="save">Save workout</button>';
+  }
+  function toOpen(){
+    var el = document.querySelector('.tx-ex[data-e="' + W.open + '"]');
+    if (el) window.scrollTo({top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - 80), behavior: 'smooth'});
+  }
+  // Redraw only the tag + question for one set, so the keyboard and focus aren't lost while typing
+  function redrawAsk(ex, i, row){
+    var b = row.querySelector('.tx-tag');
+    b.textContent = tagText(ex.sets[i]); b.classList.toggle('f', !!ex.sets[i].f);
+    row.querySelector('.tx-askbox').innerHTML = askFor(ex, i);
+  }
+  function redrawLater(ex, box){
+    box.querySelectorAll('[data-s]').forEach(function(r){
+      var i = +r.dataset.s;
+      if (!r.querySelector('.tx-askbox').contains(document.activeElement)) redrawAsk(ex, i, r);
+    });
+    var c = count(ex), lab = box.querySelector('.tx-exh span');
+    if (c && lab) { lab.textContent = c + (c === 1 ? ' set' : ' sets'); lab.className = 'done'; }
+  }
+  function stepW(ex, x, dir){
+    var list = getWts(ex.eq, ex.ph).map(function(w){ return Math.abs(num(w)); });
+    list.unshift(0);
+    var cur = Math.abs(num(x.w)), pick = dir > 0 ? list.find(function(v){ return v > cur; })
+      : list.slice().reverse().find(function(v){ return v < cur; });
+    if (pick == null) pick = dir > 0 ? cur + 2.5 : 0;
+    x.w = pick ? String(pick) : '';
+  }
+  function save(){
+    var missing = [], exercises = [];
+    W.ex.forEach(function(ex, e){
+      var sets = ex.sets.filter(function(x){ return int(x.r); });
+      if (!sets.length) return;
+      if (ex.eq !== 'Bodyweight' && !isAssisted(ex) && sets.some(function(x){ return !num(x.w); })) missing.push(e);
+      exercises.push({name: ex.n, preset: '', sets: sets.map(function(x){
+        var o = {w: storeW(ex, x.w), r: String(int(x.r))};
+        if (x.f) { o.f = x.f; var c = Math.min(int(x.cr), int(x.r)); if (c) o.cr = String(c); }
+        return o;
+      })});
+    });
+    if (!exercises.length) { alert('Add reps to at least one set first.'); return; }
+    if (missing.length) { W.open = missing[0]; keep(); draw(); toOpen(); alert('Add the weight for ' + W.ex[missing[0]].n + '.'); return; }
+    var session = {type: W.type, date: uniqueDate(W.date), exercises: exercises};
+    D.gym = D.gym || []; D.gym.push(session); svUser();
+    var prs = checkPRs(session);
+    W = null; keep(); stopRest(); draw(); renderPick(); renderGymHist(); renderHeatmap(); window.scrollTo(0, 0);
+    if (prs.length) setTimeout(function(){ triggerPRs(prs); }, 400); else showSync('Workout saved', 2500);
+  }
+
+  var area = ge('routineArea');
+  area.addEventListener('click', function(ev){
+    var b = ev.target.closest('button[data-a]'); if (!b || !W) return;
+    var a = b.dataset.a, box = b.closest('[data-e]'), e = box ? +box.dataset.e : -1, ex = W.ex[e];
+    var row = b.closest('[data-s]'), i = row ? +row.dataset.s : -1, x = row && ex.sets[i];
+    if (a === 'cancel') { if (window.confirm('Discard this workout?')) { W = null; keep(); stopRest(); draw(); } return; }
+    if (a === 'save') return save();
+    if (a === 'open') { W.open = W.open === e ? -1 : e; draw(); }
+    else if (a === 'next') { W.open = e + 1; draw(); toOpen(); }
+    else if (a === 'addset') { var l = ex.sets[ex.sets.length - 1]; ex.sets.push({w: l ? l.w : '', r: '', f: '', cr: ''}); draw(); }
+    else if (a === 'rmset') { if (!int(ex.sets[ex.sets.length - 1].r) || window.confirm('Remove the last set?')) { ex.sets.pop(); draw(); } }
+    else if (a === 'tip') { ex.tip = !ex.tip; draw(); }
+    else if (a === 'video') return openExVideo(ex.n);
+    else if (a === 'up' || a === 'dn') { stepW(ex, x, a === 'up' ? 1 : -1); row.querySelector('[data-k="w"]').value = x.w; x.ok = 0; redrawLater(ex, box); }
+    else if (a === 'tag') {
+      if (!int(x.r)) { row.querySelector('[data-k="r"]').focus(); return; }
+      if (!x.ask && oddSet(ex, i) >= 0) x.ok = 1; else x.ask = !x.ask;
+      redrawAsk(ex, i, row);
+    }
+    else if (a === 'setf') {
+      x.f = b.dataset.f;
+      if (x.f) x.ask = 1; else { x.cr = ''; x.ok = 1; x.ask = 0; }
+      redrawLater(ex, box);
+    }
+    else if (a === 'doneask') { x.ask = 0; redrawAsk(ex, i, row); }
+    keep();
+  });
+  area.addEventListener('input', function(ev){
+    var t = ev.target, k = t.dataset.k, row = t.closest('[data-s]'); if (!W || !k || !row) return;
+    var x = W.ex[+t.closest('[data-e]').dataset.e].sets[+row.dataset.s];
+    if (k === 'cr' && int(t.value) > int(x.r)) t.value = int(x.r);
+    x[k] = t.value; keep();
+  });
+  area.addEventListener('focusin', function(ev){ if (ev.target.dataset.k === 'r') ev.target.dataset.was = ev.target.value; });
+  area.addEventListener('change', function(ev){
+    var t = ev.target; if (!W) return;
+    if (t.dataset.a === 'addex' && t.value) {
+      var found = null;
+      Object.keys(EXL).forEach(function(g){ EXL[g].ex.forEach(function(x){ if (x.n === t.value) found = x; }); });
+      var at = W.ex.findIndex(function(x){ return x.n === t.value; });
+      if (at >= 0) W.open = at;
+      else if (found) { W.ex.push(makeEx({n: found.n, reps: '8-12', eq: found.eq, ph: found.eq === 'Dumbbell'})); W.open = W.ex.length - 1; }
+      keep(); draw(); toOpen(); return;
+    }
+    var row = t.closest('[data-s]'), k = t.dataset.k; if (!row || (k !== 'w' && k !== 'r')) return;
+    var box = t.closest('[data-e]'), ex = W.ex[+box.dataset.e], x = ex.sets[+row.dataset.s];
+    x.ok = 0;
+    if (k === 'r') {
+      if (!int(x.r)) { x.f = ''; x.cr = ''; x.ask = 0; }
+      else if (int(x.cr) > int(x.r)) x.cr = String(int(x.r));
+      // start the rest timer quietly, only for a newly finished set today
+      if (int(x.r) && !t.dataset.was && new Date(W.date).toDateString() === new Date().toDateString()) {
+        startRest(90); ge('restPanel').classList.remove('show');
+      }
+      t.dataset.was = t.value;
+    }
+    keep(); redrawLater(ex, box);
+  });
+
+  // ── pick a workout ──
+  function renderPick(){
+    var el = ge('tx-pick'); if (!el) return;
+    var days = getSplitDays(), last = (D.gym || []).filter(function(s){ return s.type !== 'Rest Day' && days.indexOf(s.type) >= 0; })
+      .sort(function(a, b){ return new Date(a.date) - new Date(b.date); }).pop();
+    var next = last ? days[(days.indexOf(last.type) + 1) % days.length] : days[0];
+    el.innerHTML = '<div class="tx-h1">Choose your workout</div><div class="tx-list">' + days.map(function(d){
+      return '<button class="tx-pick' + (d === next ? ' next' : '') + '" data-day="' + esc(d) + '">' + esc(d) + (d === next ? '<small>Next up</small>' : '') + '</button>';
+    }).join('') + '</div><div class="tx-links"><button class="tx-link" data-rest="1">Log rest day</button><button class="tx-link" data-edit="1">Edit routine</button></div>';
+  }
+
+  // ── history: tap a day to see its sets, tap a set to tag it ──
+  var openDay = '', editing = '', showAll = false;
+  renderGymHist = function(){
+    var el = ge('gymHist'); if (!el) return;
+    var all = (D.gym || []).map(function(s, i){ return {s: s, i: i}; })
+      .sort(function(a, b){ return new Date(b.s.date) - new Date(a.s.date); });
+    if (!all.length) { el.className = 'empty'; el.innerHTML = 'No workouts yet'; return; }
+    el.className = '';
+    el.innerHTML = all.slice(0, showAll ? all.length : 6).map(function(o){
+      var s = o.s, exs = s.exercises || [], n = exs.reduce(function(t, e){ return t + (e.sets || []).length; }, 0);
+      return '<details class="tx-day" data-i="' + o.i + '"' + (openDay === s.date ? ' open' : '') + '><summary>' + esc(s.type.split('—')[0].trim()) +
+        '<span>' + new Date(s.date).toLocaleDateString('en', {month: 'short', day: 'numeric'}) + (n ? ' · ' + n + ' sets' : '') + '</span></summary>' +
+        (n ? '<p class="tx-note">Tap a set if its reps weren\'t all clean.</p>' : '') +
+        exs.map(function(e, ei){
+          var cur = -1;
+          var chips = (e.sets || []).map(function(x, si){
+            var k = o.i + '.' + ei + '.' + si; if (editing === k) cur = si;
+            return '<button class="tx-chip' + (x.f ? ' f' : '') + '" data-k="' + k + '"' + (int(x.r) ? '' : ' disabled') + '>' + esc(showSet(x)) + '</button>';
+          }).join('');
+          return '<div class="tx-hx" data-ei="' + ei + '"><div>' + esc(e.name) + '</div><div class="tx-sets">' + chips + '</div>' +
+            (cur >= 0 ? '<div class="tx-ask" data-si="' + cur + '">' + askHTML(e.sets[cur], 'How were these reps?') + '</div>' : '') + '</div>';
+        }).join('') + '<button class="tx-link" data-del="1" style="color:var(--red);padding-left:0">Delete</button></details>';
+    }).join('') + (all.length > 6 && !showAll ? '<button class="tx-link" data-all="1">Show all</button>' : '');
+  };
+  var hist = ge('gymHist');
+  hist.addEventListener('toggle', function(ev){
+    var d = ev.target; if (!d.classList || !d.classList.contains('tx-day')) return;
+    var s = D.gym[+d.dataset.i]; if (!s) return;
+    if (d.open) openDay = s.date; else if (openDay === s.date) openDay = '';
+  }, true);
+  hist.addEventListener('click', function(ev){
+    var b = ev.target.closest('button'); if (!b) return;
+    if (b.dataset.all) { showAll = true; renderGymHist(); return; }
+    var day = b.closest('.tx-day'); if (!day) return;
+    var i = +day.dataset.i, s = D.gym[i];
+    openDay = s.date;
+    if (b.dataset.del) {
+      if (!window.confirm('Delete this workout?')) return;
+      D.gym.splice(i, 1); editing = ''; svUser(); renderHeatmap(); renderPick();
+    } else if (b.dataset.k) editing = editing === b.dataset.k ? '' : b.dataset.k;
+    else if (b.dataset.a === 'doneask') editing = '';
+    else if (b.dataset.a === 'setf') {
+      var x = s.exercises[+b.closest('[data-ei]').dataset.ei].sets[+b.closest('[data-si]').dataset.si];
+      if (b.dataset.f) x.f = b.dataset.f; else { delete x.f; delete x.cr; editing = ''; }
+      svUser();
+    } else return;
+    renderGymHist();
+  });
+  hist.addEventListener('input', function(ev){
+    var t = ev.target; if (t.dataset.k !== 'cr') return;
+    var s = D.gym[+t.closest('.tx-day').dataset.i], ei = +t.closest('[data-ei]').dataset.ei, si = +t.closest('[data-si]').dataset.si;
+    var x = s.exercises[ei].sets[si];
+    if (int(t.value) > int(x.r)) t.value = int(x.r);
+    if (int(t.value)) x.cr = String(int(t.value)); else delete x.cr;
+    svUser();
+    t.closest('[data-ei]').querySelectorAll('.tx-chip')[si].textContent = showSet(x);
+  });
+
+  // ── lay out the Train page once ──
+  function dateTap(pickId, lblId){
+    var p = ge(pickId), l = ge(lblId); if (!p || !l) return;
+    var w = document.createElement('div'); w.className = 'tx-date';
+    l.parentNode.insertBefore(w, l); w.appendChild(l); w.appendChild(p);
+    p.setAttribute('aria-label', 'Choose a date');
+  }
+  function fold(title, nodes){
+    var d = document.createElement('details'); d.className = 'tx-fold';
+    d.innerHTML = '<summary>' + title + '</summary>';
+    nodes.forEach(function(n){ if (n) d.appendChild(n); });
+    return d;
+  }
+  (function layout(){
+    var pg = ge('pg-training');
+    Array.prototype.slice.call(pg.children).forEach(function(c){ if (c.classList.contains('sl')) c.classList.add('tx-hide'); });
+    ge('sessionSel').closest('.card').classList.add('tx-hide');
+    dateTap('gymDatePick', 'gymDateLbl'); dateTap('datePick', 'dateLbl');
+    var pick = document.createElement('div'); pick.id = 'tx-pick';
+    pg.insertBefore(pick, area);
+    pick.addEventListener('click', function(ev){
+      var b = ev.target.closest('button'); if (!b) return;
+      if (b.dataset.day) begin(b.dataset.day);
+      else if (b.dataset.rest) restDay();
+      else if (b.dataset.edit) { nav('settings', null); setTimeout(openBuilder, 200); }
+    });
+    var cardio = ge('cardioType').closest('.card'), cardioHist = ge('cardioHistList').closest('.card');
+    [fold('Past workouts', [hist.closest('.card')]), fold('Muscles this week', [ge('heatmapCard')]), fold('Cardio', [cardio, cardioHist])]
+      .forEach(function(f){ pg.appendChild(f); });
+  })();
+
+  // "Who's logging?" only matters when there's more than one person (add people in Settings)
+  function userTabs(){
+    ['userTabs', 'gymUserTabs'].forEach(function(id){
+      var el = ge(id); if (!el) return;
+      var solo = M.users.length < 2, lab = el.previousElementSibling;
+      el.classList.toggle('tx-hide', solo);
+      if (lab && lab.classList.contains('sl')) lab.classList.toggle('tx-hide', solo || id === 'gymUserTabs');
+    });
+  }
+  // Vitamins and minerals on the Food page: one tap away
+  var micros = false;
+  function foldMicros(){
+    var el = ge('macroDisplay'), pill = el && el.querySelector('span[title]');
+    if (!pill || pill.parentNode === el) return;
+    var box = pill.parentNode, btn = document.createElement('button');
+    btn.className = 'tx-link tx-micro';
+    function paint(){ box.classList.toggle('tx-hide', !micros); btn.textContent = micros ? 'Hide vitamins and minerals' : 'Show vitamins and minerals'; }
+    btn.onclick = function(){ micros = !micros; paint(); };
+    box.parentNode.insertBefore(btn, box); paint();
+  }
+
+  function refreshTrain(){ userTabs(); if (!W) restore(); renderPick(); renderGymHist(); draw(); }
+  var _pop = populateSel; populateSel = function(){ _pop(); renderPick(); };
+  var _ut = renderUserTabs; renderUserTabs = function(){ _ut(); userTabs(); };
+  var _gut = renderGymUserTabs; renderGymUserTabs = function(){ _gut(); userTabs(); };
+  var _rm = renderMacros; renderMacros = function(){ _rm(); foldMicros(); };
+  var _su = switchUser; switchUser = function(u){ _su(u); W = null; openDay = ''; editing = ''; stopRest(); refreshTrain(); renderHeatmap(); };
+  var _nav = nav; nav = function(name, btn){ _nav(name, btn); if (name === 'training') refreshTrain(); };
+
+  // ── the AI coach can see real sets, and knows which reps to trust ──
+  var _prompt = buildSystemPrompt;
+  buildSystemPrompt = function(){
+    var days = (D.gym || []).filter(function(s){ return s.exercises && s.exercises.length; })
+      .sort(function(a, b){ return new Date(b.date) - new Date(a.date); }).slice(0, 4);
+    return _prompt() + '\n\n=== RECENT SETS (weight × reps) ===\n' + (days.map(function(s){
+      return s.type + ', ' + new Date(s.date).toLocaleDateString('en', {month: 'short', day: 'numeric'}) + ': ' + s.exercises.map(function(e){
+        return e.name + ' ' + (e.sets || []).filter(function(x){ return int(x.r); }).map(function(x){
+          return showSet(x) + (x.f ? ' (' + TAGS[x.f].toLowerCase() + ')' : '');
+        }).join(', ');
+      }).join('; ');
+    }).join('\n') || 'None yet') +
+      '\nJudge strength and progress only from clean reps. Ignore sets marked "not counted". "help" is assistance on assisted lifts, so less help means stronger.' +
+      '\n\nAnswer in plain text: no markdown, tables or headings. Keep it short unless asked for detail. Only use the numbers above, and never make up data.';
+  };
+
+  refreshTrain(); foldMicros();
 })();
 </script>
 </body>
