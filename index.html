@@ -5624,5 +5624,112 @@ if(!D.supps||!D.supps.length){
   refreshTrain(); foldMicros();
 })();
 </script>
+<script id="nz-move">
+/* NurazOS: move or copy logged foods to another day (Food page), with undo.
+   Delete the script block with id nz-move to remove it. */
+(function(){
+  var log = document.getElementById('mealLog');
+  if (window.__nzMove || !log) return; window.__nzMove = 1;
+
+  var st = document.createElement('style'); st.id = 'nz-move-css';
+  st.textContent = [
+    '#nz-move{margin-top:8px}',
+    '.mv-link{display:block;width:100%;background:none;border:0;color:var(--sub);font:600 13px var(--font);padding:14px;cursor:pointer}',
+    '.mv-box{background:var(--card);border-radius:18px;padding:16px 18px;font-size:14px}',
+    '.mv-box h3{margin:0 0 6px;font-size:16px;font-weight:700}',
+    '.mv-food{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);cursor:pointer}',
+    '.mv-food input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--accent)}',
+    '.mv-food span{flex:1;min-width:0;overflow-wrap:anywhere}.mv-food small{color:var(--sub);font-size:12.5px}',
+    '.mv-day{display:block;margin:14px 0 12px;font-weight:600}.mv-day input{display:block;width:100%;box-sizing:border-box;margin-top:8px}',
+    '.mv-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}',
+    '.mv-err{color:var(--red);font-size:13px;margin:0 0 10px}.mv-err:empty{display:none}',
+    '.mv-hint{color:var(--sub);font-size:12.5px;line-height:1.5;margin:10px 0 0}'
+  ].join('\n');
+  document.head.appendChild(st);
+
+  var box = document.createElement('div'); box.id = 'nz-move';
+  log.insertAdjacentElement('afterend', box);
+
+  function esc(x){ return String(x == null ? '' : x).replace(/[&<>"']/g, function(c){ return '&#' + c.charCodeAt(0) + ';'; }); }
+  // Local calendar date. toISOString() is UTC, which is still yesterday in Bangladesh until 6am.
+  function ymd(d){ return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function foods(n){ return n + (n === 1 ? ' food' : ' foods'); }
+  function stillHere(list){ return list.every(function(m){ return (D.meals || []).indexOf(m) >= 0; }); }
+
+  var list = [], undo = null, target = null;
+
+  function closed(){
+    list = []; undo = null;
+    box.innerHTML = todayMeals().length ? '<button class="mv-link" data-a="open">Move or copy to another day</button>' : '';
+  }
+  function open(){
+    list = todayMeals(); undo = null;
+    var before = new Date(nutDate); before.setDate(before.getDate() - 1);
+    box.innerHTML = '<div class="mv-box"><h3>Move or copy foods</h3>' +
+      list.map(function(m, i){
+        return '<label class="mv-food"><input type="checkbox" data-i="' + i + '" checked><span>' + esc(m.name) + ' <small>' + esc(m.qty) + '</small></span><small>' + esc(m.cal) + ' kcal</small></label>';
+      }).join('') +
+      '<label class="mv-day">To<input class="inp" type="date" value="' + ymd(before) + '" max="' + ymd(new Date()) + '"></label>' +
+      '<p class="mv-err" role="alert"></p>' +
+      '<div class="mv-two"><button class="btn" data-a="move">Move</button><button class="btn btn-o" data-a="copy">Copy</button></div>' +
+      '<p class="mv-hint">Move takes them off ' + esc(fmtDate(nutDate)) + '. Copy keeps them on both days.</p>' +
+      '<button class="mv-link" data-a="close" style="padding-bottom:0">Cancel</button></div>';
+  }
+  function redraw(){ svUser(); renderMacros(); renderMeals(); renderCM(); }
+  function err(t){ box.querySelector('.mv-err').textContent = t; }
+
+  function apply(copy){
+    var chosen = Array.prototype.filter.call(box.querySelectorAll('.mv-food input'), function(c){ return c.checked; })
+      .map(function(c){ return list[+c.dataset.i]; });
+    var v = box.querySelector('.mv-day input').value;
+    if (!chosen.length) return err('Choose at least one food.');
+    if (!/^\d{4}-\d\d-\d\d$/.test(v)) return err('Choose a day.');
+    if (v > ymd(new Date())) return err('Choose today or an earlier day.');
+    if (v === ymd(nutDate)) return err('These foods are already on that day. Choose a different one.');
+    if (!stillHere(chosen)) { closed(); showSync('Your food log just updated. Try again.', 3000); return; }
+
+    var p = v.split('-').map(Number), step = {copy: copy, items: [], old: []};
+    function shifted(iso){ var d = new Date(iso); d.setFullYear(p[0], p[1] - 1, p[2]); return d.toISOString(); } // same time, new day
+    if (copy) {
+      var id = Math.max.apply(null, D.meals.map(function(m){ return +m.id || 0; }).concat(Date.now()));
+      chosen.forEach(function(m){
+        var c = Object.assign({}, m, {id: ++id, date: shifted(m.date)});
+        D.meals.push(c); step.items.push(c);
+      });
+    } else {
+      chosen.forEach(function(m){ step.items.push(m); step.old.push(m.date); m.date = shifted(m.date); });
+    }
+    redraw(); // also closes this panel
+    undo = step; target = new Date(p[0], p[1] - 1, p[2], 12);
+    box.innerHTML = '<div class="mv-box"><h3>' + (copy ? 'Copied ' : 'Moved ') + foods(chosen.length) + ' to ' + esc(fmtDate(target)) + '</h3>' +
+      '<div class="mv-two" style="margin-top:12px"><button class="btn btn-o" data-a="undo">Undo</button><button class="btn btn-o" data-a="view">View that day</button></div></div>';
+  }
+  function takeBack(){
+    var u = undo; if (!u) return;
+    if (!stillHere(u.items)) { closed(); showSync('Your food log has changed, so this can\'t be undone.', 3500); return; }
+    if (u.copy) D.meals = D.meals.filter(function(m){ return u.items.indexOf(m) < 0; });
+    else u.items.forEach(function(m, i){ m.date = u.old[i]; });
+    redraw(); showSync('Undone', 2000);
+  }
+
+  box.addEventListener('click', function(ev){
+    var b = ev.target.closest('[data-a]'); if (!b) return;
+    var a = b.dataset.a;
+    if (a === 'open') open();
+    else if (a === 'close') closed();
+    else if (a === 'move' || a === 'copy') apply(a === 'copy');
+    else if (a === 'undo') takeBack();
+    else if (a === 'view') {
+      nutDate = ymd(target) === ymd(new Date()) ? new Date() : target;
+      updateDayLbl(); renderMacros(); renderMeals(); window.scrollTo(0, 0);
+    }
+  });
+  box.addEventListener('change', function(){ var e = box.querySelector('.mv-err'); if (e) e.textContent = ''; });
+
+  // Any change to the list (new day, new food, delete, other user) resets the panel
+  var _rm = renderMeals; renderMeals = function(){ _rm(); closed(); };
+  closed();
+})();
+</script>
 </body>
 </html>
