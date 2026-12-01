@@ -1023,7 +1023,9 @@ var newsTag='All';
 // ── UTILS ──
 function ge(id){return document.getElementById(id);}
 function set(id,v){var e=ge(id);if(e)e.textContent=v;}
-function ds(d){return d.toISOString().slice(0,10);}
+function ds(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);} // local date, not UTC
+// Picked day: now for today, noon for earlier days, null if empty or in the future
+function pickedDate(v){var t=new Date();if(!v||v>ds(t))return null;return v===ds(t)?t:new Date(v+'T12:00:00');}
 function fmtDate(d){return d.toDateString()===new Date().toDateString()?'Today':d.toLocaleDateString('en',{weekday:'short',month:'short',day:'numeric'});}
 function mealsOn(d){var s=d.toDateString();return(D.meals||[]).filter(function(m){return new Date(m.date).toDateString()===s;});}
 function todayMeals(){return mealsOn(nutDate);}
@@ -1289,10 +1291,10 @@ function updateDayLbl(){
   ge('datePick').value=ds(nutDate);
 }
 function shiftDay(d){nutDate=new Date(nutDate);nutDate.setDate(nutDate.getDate()+d);if(nutDate>new Date())nutDate=new Date();updateDayLbl();renderMacros();renderMeals();}
-function pickDay(v){var d=new Date(v+'T12:00:00');if(d>new Date())return;nutDate=d;updateDayLbl();renderMacros();renderMeals();}
+function pickDay(v){var d=pickedDate(v);if(!d){updateDayLbl();return;}nutDate=d;updateDayLbl();renderMacros();renderMeals();}
 function updateGymLbl(){set('gymDateLbl',fmtDate(gymDate));ge('gymDatePick').value=ds(gymDate);}
 function shiftGymDay(d){gymDate=new Date(gymDate);gymDate.setDate(gymDate.getDate()+d);if(gymDate>new Date())gymDate=new Date();updateGymLbl();}
-function pickGymDay(v){var d=new Date(v+'T12:00:00');if(d>new Date())return;gymDate=d;updateGymLbl();}
+function pickGymDay(v){var d=pickedDate(v);if(!d){updateGymLbl();return;}gymDate=d;updateGymLbl();}
 
 // ── FOOD DB ──
 var F={
@@ -4958,7 +4960,7 @@ if(!D.supps||!D.supps.length){
 </script>
 <script id="nz-foods">
 /* NurazOS extra foods: USDA FoodData Central (SR Legacy), per 100 g of COOKED, boneless/edible weight (RAW weight if raw:1).
-   "fdc" is each food's USDA id. Also adds forgiving search and a custom-grams box.
+   "fdc" is each food's USDA id; "est" marks estimates and says how they were made (see add_dishes.py). Also adds forgiving search and a custom-grams box.
    Delete the script block with id nz-foods to undo. */
 (function(){
   if (window.__nzFoods || typeof F === 'undefined' || typeof FN === 'undefined') return; window.__nzFoods = 1;
@@ -5033,7 +5035,13 @@ if(!D.supps||!D.supps.length){
 "Scallops Steamed":{"cal":111,"pro":20.5,"carb":5.41,"fat":0.84,"fiber":0.0,"ca":10.0,"fe":0.58,"vc":0.0,"va":2.0,"vd":0.0,"ve":0.0,"vk":0.0,"zn":1.55,"mg":37.0,"k":314,"b12":2.15,"b6":0.11,"folate":20.0,"omega3":0.19,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":167742},
 "Octopus Cooked":{"cal":164,"pro":29.8,"carb":4.4,"fat":2.08,"fiber":0.0,"ca":106,"fe":9.54,"vc":8.0,"va":90.0,"vd":0.0,"ve":1.2,"vk":0.1,"zn":3.36,"mg":60.0,"k":630,"b12":36.0,"b6":0.65,"folate":24.0,"omega3":0.33,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":174249},
 "Lady's Finger (weighed raw)":{"cal":33.0,"pro":1.93,"carb":7.45,"fat":0.19,"fiber":3.2,"ca":82.0,"fe":0.62,"vc":23.0,"va":36.0,"vd":0.0,"ve":0.27,"vk":31.3,"zn":0.58,"mg":57.0,"k":299,"b12":0.0,"b6":0.21,"folate":60.0,"omega3":0,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":169260,"raw":1},
-"Lady's Finger Boiled":{"cal":22.0,"pro":1.87,"carb":4.51,"fat":0.21,"fiber":2.5,"ca":77.0,"fe":0.28,"vc":16.3,"va":14.0,"vd":0.0,"ve":0.27,"vk":40.0,"zn":0.43,"mg":36.0,"k":135,"b12":0.0,"b6":0.19,"folate":46.0,"omega3":0,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":169261}};
+"Lady's Finger Boiled":{"cal":22.0,"pro":1.87,"carb":4.51,"fat":0.21,"fiber":2.5,"ca":77.0,"fe":0.28,"vc":16.3,"va":14.0,"vd":0.0,"ve":0.27,"vk":40.0,"zn":0.43,"mg":36.0,"k":135,"b12":0.0,"b6":0.19,"folate":46.0,"omega3":0,"base":100,"q":["50g","100g","150g","200g","250g","300g","400g","500g"],"fdc":169261},
+"Thai Fried Chicken":{"cal":289,"pro":22.5,"carb":9.42,"fat":17.4,"fiber":0.3,"ca":21,"fe":1.37,"vc":0,"va":28,"vd":0.2,"ve":1.24,"vk":2.4,"zn":1.67,"mg":21,"k":185,"b12":0.28,"b6":0.31,"folate":18,"omega3":0.04,"base":100,"q":["100g","150g","200g","250g","300g","400g","500g"],"est":"USDA 171448 as closest match"},
+"Thai Fried Beef":{"cal":306,"pro":19.9,"carb":7.94,"fat":21.05,"fiber":0.0,"ca":13.0,"fe":1.12,"vc":0.0,"va":0.0,"vd":0.13,"ve":0.29,"vk":1.04,"zn":3.17,"mg":14.3,"k":218.4,"b12":1.03,"b6":0.36,"folate":5.2,"omega3":0.1,"base":100,"q":["100g","150g","200g","250g","300g","400g","500g"],"est":"USDA 2705842 macros as closest match; micros from sirloin"},
+"Chicken Dumplings Steamed":{"cal":173,"pro":10.31,"carb":19.8,"fat":5.74,"fiber":0.94,"ca":17.44,"fe":1.4,"vc":2.7,"va":1.28,"vd":0.0,"ve":0.11,"vk":0.32,"zn":0.82,"mg":14.8,"k":235.04,"b12":0.23,"b6":0.21,"folate":27.92,"omega3":0.05,"base":100,"q":["75g (about 3 pieces)","100g (about 4 pieces)","125g (about 5 pieces)","150g (about 6 pieces)","200g (about 8 pieces)","250g (about 10 pieces)","300g (about 12 pieces)"],"est":"recipe estimate, 25 g a piece"},
+"Chicken Dumplings Fried":{"cal":235,"pro":10.31,"carb":19.8,"fat":12.74,"fiber":0.94,"ca":17.44,"fe":1.4,"vc":2.7,"va":1.28,"vd":0.0,"ve":0.11,"vk":0.32,"zn":0.82,"mg":14.8,"k":235.04,"b12":0.23,"b6":0.21,"folate":27.92,"omega3":0.05,"base":100,"q":["75g (about 3 pieces)","100g (about 4 pieces)","125g (about 5 pieces)","150g (about 6 pieces)","200g (about 8 pieces)","250g (about 10 pieces)","300g (about 12 pieces)"],"est":"recipe estimate, 25 g a piece"},
+"Beef Dumplings Steamed":{"cal":193,"pro":11.66,"carb":19.79,"fat":7.09,"fiber":0.94,"ca":21.64,"fe":1.95,"vc":2.7,"va":2.18,"vd":0.0,"ve":0.04,"vk":0.51,"zn":2.21,"mg":13.9,"k":148.34,"b12":0.85,"b6":0.14,"folate":30.52,"omega3":0.02,"base":100,"q":["75g (about 3 pieces)","100g (about 4 pieces)","125g (about 5 pieces)","150g (about 6 pieces)","200g (about 8 pieces)","250g (about 10 pieces)","300g (about 12 pieces)"],"est":"recipe estimate, 25 g a piece"},
+"Beef Dumplings Fried":{"cal":255,"pro":11.66,"carb":19.79,"fat":14.09,"fiber":0.94,"ca":21.64,"fe":1.95,"vc":2.7,"va":2.18,"vd":0.0,"ve":0.04,"vk":0.51,"zn":2.21,"mg":13.9,"k":148.34,"b12":0.85,"b6":0.14,"folate":30.52,"omega3":0.02,"base":100,"q":["75g (about 3 pieces)","100g (about 4 pieces)","125g (about 5 pieces)","150g (about 6 pieces)","200g (about 8 pieces)","250g (about 10 pieces)","300g (about 12 pieces)"],"est":"recipe estimate, 25 g a piece"}};
   Object.keys(NEW).forEach(function(n){
     if (F[n]) return;
     F[n] = NEW[n]; FN.push(n);
