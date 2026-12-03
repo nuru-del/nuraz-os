@@ -5177,7 +5177,7 @@ if(!D.supps||!D.supps.length){
     '.tx-ask{background:var(--bg2);border-radius:14px;padding:13px;margin:0 0 12px;font-size:13px;line-height:1.5}',
     '.tx-ask p{margin:0 0 10px}.tx-ask .tx-opts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}',
     '.tx-opts button{border:1.5px solid var(--border);background:none;color:var(--text);border-radius:11px;padding:11px 2px;font:600 12.5px var(--font);cursor:pointer}',
-    '.tx-opts button.on{border-color:var(--accent);color:var(--accent)}',
+    '.tx-opts button.on{border-color:var(--accent);background:var(--accent);color:var(--bg)}',
     '.tx-ask label{display:block;margin-top:12px;font-weight:600}.tx-ask label small{display:block;color:var(--sub);font-weight:400;font-size:12px}',
     '.tx-ask input{width:100%;height:44px;margin-top:8px;border:1.5px solid var(--border);border-radius:11px;background:none;color:var(--text);text-align:center;font:600 16px var(--font);box-sizing:border-box}',
     '.tx-ask .tx-ok{width:100%;margin-top:10px}',
@@ -5187,7 +5187,8 @@ if(!D.supps||!D.supps.length){
     '.tx-day{border-top:1px solid var(--border)}.tx-day:first-child{border-top:0}',
     '.tx-day>summary{list-style:none;cursor:pointer;padding:13px 0;display:flex;justify-content:space-between;gap:10px;font-size:14px;font-weight:600}',
     '.tx-day>summary span{color:var(--sub);font-weight:500;font-size:12.5px;white-space:nowrap}',
-    '.tx-hx{margin:0 0 12px;font-size:13px}.tx-hx>div:first-child{font-weight:600;margin-bottom:6px}',
+    '.tx-hx{margin:0 0 12px;font-size:13px}.tx-hx>div:first-child{font-weight:600;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;gap:10px}',
+    '.tx-hx .tx-rm{background:none;border:0;color:var(--sub);font:600 12.5px var(--font);padding:6px 0 6px 12px;cursor:pointer}.tx-rm:hover{color:var(--red)}',
     '.tx-sets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}',
     '.tx-chip{border:0;border-radius:10px;background:var(--bg2);color:var(--text);padding:10px 11px;font:500 12.5px var(--font);cursor:pointer}',
     '.tx-chip.f{color:#FF9F1C}',
@@ -5356,7 +5357,7 @@ if(!D.supps||!D.supps.length){
       ex.sets.map(function(_, i){ return setHTML(ex, i); }).join('') +
       '<div class="tx-more"><button class="tx-link" data-a="addset">+ Set</button>' +
       (ex.sets.length > 1 ? '<button class="tx-link" data-a="rmset">− Set</button>' : '') +
-      '<button class="tx-link" data-a="tip">Form tip</button><button class="tx-link" data-a="video">Video</button><button class="tx-link" data-a="skip">Skip</button></div>' +
+      '<button class="tx-link" data-a="tip">Form tip</button><button class="tx-link" data-a="video">Video</button><button class="tx-link" data-a="skip">Skip</button><button class="tx-link" data-a="rmex">Remove</button></div>' +
       (ex.tip ? '<p class="tx-tip">' + esc(getForm(ex.n)) + '</p>' : '') +
       (nextEx(e) >= 0 ? '<button class="btn" data-a="next">Next exercise</button>' : '') + '</div></div>';
   }
@@ -5437,6 +5438,10 @@ if(!D.supps||!D.supps.length){
       ex.skip = 1; W.open = nextEx(e); draw(); toOpen();
     }
     else if (a === 'unskip') { ex.skip = 0; draw(); }
+    else if (a === 'rmex') {
+      if (!window.confirm('Remove ' + ex.n + ' from this workout?' + (count(ex) ? ' Its sets will be lost.' : ''))) return;
+      W.ex.splice(e, 1); W.open = W.ex.length ? nextEx(e - 1) : -1; draw();
+    }
     else if (a === 'addset') { var l = ex.sets[ex.sets.length - 1]; ex.sets.push({w: l ? l.w : '', r: '', f: '', cr: ''}); draw(); }
     else if (a === 'rmset') { if (!int(ex.sets[ex.sets.length - 1].r) || window.confirm('Remove the last set?')) { ex.sets.pop(); draw(); } }
     else if (a === 'tip') { ex.tip = !ex.tip; draw(); }
@@ -5517,7 +5522,7 @@ if(!D.supps||!D.supps.length){
             var k = o.i + '.' + ei + '.' + si; if (editing === k) cur = si;
             return '<button class="tx-chip' + (x.f ? ' f' : '') + '" data-k="' + k + '"' + (int(x.r) ? '' : ' disabled') + '>' + esc(showSet(x)) + '</button>';
           }).join('');
-          return '<div class="tx-hx" data-ei="' + ei + '"><div>' + esc(e.name) + '</div><div class="tx-sets">' + chips + '</div>' +
+          return '<div class="tx-hx" data-ei="' + ei + '"><div>' + esc(e.name) + '<button class="tx-rm" data-rm="1" aria-label="Remove ' + esc(e.name) + '">Remove</button></div><div class="tx-sets">' + chips + '</div>' +
             (cur >= 0 ? '<div class="tx-ask" data-si="' + cur + '">' + askHTML(e.sets[cur], 'How were these reps?') + '</div>' : '') + '</div>';
         }).join('') + '<button class="tx-link" data-del="1" style="color:var(--red);padding-left:0">Delete</button></details>';
     }).join('') + (all.length > 6 && !showAll ? '<button class="tx-link" data-all="1">Show all</button>' : '');
@@ -5537,6 +5542,16 @@ if(!D.supps||!D.supps.length){
     if (b.dataset.del) {
       if (!window.confirm('Delete this workout?')) return;
       D.gym.splice(i, 1); editing = ''; svUser(); renderHeatmap(); renderPick();
+    } else if (b.dataset.rm) {
+      var ei = +b.closest('[data-ei]').dataset.ei, ex = s.exercises[ei]; if (!ex) return;
+      if (s.exercises.length === 1) {
+        if (!window.confirm(ex.name + ' is the only exercise in this workout. Delete the whole workout?')) return;
+        D.gym.splice(i, 1);
+      } else {
+        if (!window.confirm('Remove ' + ex.name + ' from this workout? Its sets will be deleted.')) return;
+        s.exercises.splice(ei, 1);
+      }
+      editing = ''; svUser(); renderHeatmap(); renderPick();
     } else if (b.dataset.k) editing = editing === b.dataset.k ? '' : b.dataset.k;
     else if (b.dataset.a === 'doneask') editing = '';
     else if (b.dataset.a === 'setf') {
